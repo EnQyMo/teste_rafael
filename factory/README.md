@@ -11,12 +11,12 @@ ESP-B (noise meter)─┴─ MR-UDP ─> gateway ─> Kafka AppModel ─> n8n (I
 |---|---|
 | `esp/node.lua` | A virtual ESP32. It runs the real clientlib (`update_oldclient_lib/clientlib_esp32`: `cn`, `mrudp`, `codec`) on the PC through `host_shim`. `a` = fixed IAQ sensor. `b` = the worker's device: a sound-level meter and the alert receiver. |
 | `esp/timeline.lua` | The scenario: 4 phases of `PHASE_S` seconds (default 600). Edit the values here. |
-| `build_workflow.py` | Builds `n8n/workflow.json` from `../Sonometro_001.json` (air, noise and co-exposure flows) plus the air ingest of `../INSPIRE/workflows/AirFlow2.json`. The script lists every change. The agent prompts and the HI code are unchanged. |
+| `build_workflow.py` | Builds `n8n/workflow.json` from `../Sonometro_001.json` (air, noise and co-exposure flows) plus the air ingest of `../INSPIRE/workflows/AirFlow2.json`. The script lists every change. The prompt text and the HI code are unchanged; two workflow problems are fixed (see `WORKFLOW_FINDINGS.md`, a local file kept out of git). |
 | `db/` | `00_prelude.sql` (Supabase stand-in), `20_factory.sql` (the tables Sonometro uses but nothing defined), `30_seeds.sql` (thresholds and disease mappings). |
 | `embed.py` | Re-embeds the INSPIRE air knowledge base with Ollama `nomic-embed-text`. Loads the 3 open-access noise sources cited in rafael.pdf into `audio_documents`. |
 | `compose.yml` | pgvector, Ollama, n8n, on the `contextnet-net` network. |
 | `up.sh` / `down.sh` | Start everything (idempotent) / stop only these containers. |
-| `demo.sh` / `check.py` | A full run (~50 min), then PASS/FAIL for each phase. |
+| `demo.sh` / `check.py` | A full run (~55 min), then PASS/FAIL for each phase, alert delivery, alert timestamps and the co-exposure log. |
 
 ## Run
 
