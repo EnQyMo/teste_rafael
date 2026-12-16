@@ -1,0 +1,58 @@
+# INSPIRE side of the virtual factory: Postgres+pgvector, Ollama (embeddings), n8n.
+# Joins the ContextNet network that Teste-de-Escalonamento/start-gw.yml creates.
+name: factory
+
+services:
+  pgvector:
+    image: pgvector/pgvector:pg16
+    container_name: pgvector
+    environment:
+      POSTGRES_USER: inspire
+      POSTGRES_PASSWORD: inspire # local only, the port binds to 127.0.0.1
+      POSTGRES_DB: inspire
+    ports: ["127.0.0.1:5433:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/00_prelude.sql:/docker-entrypoint-initdb.d/00_prelude.sql:ro
+      - ../INSPIRE/workflows/DBScripts.sql:/docker-entrypoint-initdb.d/10_inspire.sql:ro
+      - ../INSPIRE/workflows/documents_rows_data.sql:/docker-entrypoint-initdb.d/15_documents.sql:ro
+      - ./db/20_factory.sql:/docker-entrypoint-initdb.d/20_factory.sql:ro
+      - ./db/30_seeds.sql:/docker-entrypoint-initdb.d/30_seeds.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "inspire"]
+      interval: 3s
+      retries: 60
+    networks: [contextnet]
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: [ollama:/root/.ollama]
+    networks: [contextnet]
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    environment:
+      GENERIC_TIMEZONE: America/Sao_Paulo
+      TZ: America/Sao_Paulo
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_SECURE_COOKIE: "false"
+    ports: ["127.0.0.1:5678:5678"]
+    volumes:
+      - n8n:/home/node/.n8n
+      - ./n8n:/import:ro
+    depends_on:
+      pgvector: {condition: service_healthy}
+    networks: [contextnet]
+
+volumes:
+  pgdata:
+  ollama:
+  n8n:
+
+networks:
+  contextnet:
+    external: true
+    name: contextnet-net

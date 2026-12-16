@@ -1,0 +1,2310 @@
+{
+  "name": "Sonometro_001",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# SonometroFlow_EnQyMo\nFluxo renomeado de \"AudioFlow\" — o app e o sensor são um **sonômetro** (mede pressão sonora ambiente), não um **audímetro** (exame clínico de audição). Ver `inconsistencias_e_correcoes.md` para a lista completa do que foi corrigido nesta versão.\n\nTrês ramos, cada um com seu próprio disparo de alerta:\n• PASSO 1 — Ingestão (webhook do app sonômetro)\n• PASSO 2A — Alerta SOMENTE SOM (thresholds acústicos, energia+curtose)\n• PASSO 2C — Alerta de COEXPOSIÇÃO (som + ar + calor, determinístico)\n• PASSO 3 — Vetorização de literatura (RAG)\n\nO alerta SOMENTE AR continua no workflow AirFlow2 (não duplicado aqui).",
+        "height": 320,
+        "width": 900,
+        "color": 7
+      },
+      "id": "67687e5b-c2ee-4bc3-9b85-bfbdf4cd085d",
+      "name": "Nota — Visão Geral",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "content": " PASSO 1 \n",
+        "height": 460,
+        "width": 1200,
+        "color": 4
+      },
+      "id": "f37faa41-0b31-4a3f-8b63-bfaa3a998829",
+      "name": "Note Passo 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        336,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"status\": \"ok\", \"message\": \"Dados acusticos recebidos com sucesso\", \"sensor_id\": \"{{ $('Validate Data').item.json.sensor_id }}\", \"zone_id\": \"{{ $('Validate Data').item.json.zone_id }}\", \"tipo\": \"{{ $('Validate Data').item.json.tipo }}\", \"laeq\": {{ $('Validate Data').item.json.laeq }}, \"risk_level\": \"{{ $('Validate Data').item.json.risk_level }}\", \"timestamp\": \"{{ $now }}\" }",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "396070e0-7bde-452d-83a4-9cecb878dc07",
+      "name": "Respond 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        928,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "PASSO 2A — Alerta SOMENTE SOM\n",
+        "height": 760,
+        "width": 3236,
+        "color": 5
+      },
+      "id": "7fa1fe02-ee3d-4db9-bee1-6986535c4298",
+      "name": "Note Passo 2A",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        288,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "db11da41-d4d4-4ecc-8199-0b6fdedadf53",
+      "name": "Schedule Trigger Som (5min)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT json_agg(s) AS sensors\nFROM (\n  SELECT\n    sensor_id,\n    zone_id,\n    ROUND(AVG(laeq)::numeric, 2)       AS avg_laeq,\n    ROUND(MAX(lcpeak)::numeric, 2)     AS max_lcpeak,\n    ROUND(AVG(kurtosis)::numeric, 2)   AS avg_kurtosis,\n    BOOL_OR(kurtosis_available)        AS kurtosis_available,\n    ROUND(AVG(ki)::numeric, 2)         AS avg_ki,\n    ROUND(AVG(c_minus_a)::numeric, 2)  AS avg_c_minus_a,\n    ROUND(AVG(lafmax)::numeric, 2)     AS avg_lafmax\n  FROM audio_sensor_data\n  WHERE timestamp >= NOW() - INTERVAL '5 min'\n    AND validation_status = 'valid'\n  GROUP BY sensor_id, zone_id\n) s;",
+        "options": {}
+      },
+      "id": "6e234498-47b9-4761-9831-605af41c68d1",
+      "name": "Postgres AVG Som 5min",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        544,
+        896
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Ne0Q7mxrblVqIEQs",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=MEDIAS DOS SENSORES (ultimos 5 min, por zona):\n{{ JSON.stringify($json.sensors) }}\n\nAntes de qualquer comparacao, chame a tool noise_thresholds. Use exclusivamente os dados retornados pela tool.",
+        "options": {
+          "systemMessage": "Objetivo:\nVoce e um assistente especializado em saude ocupacional acustica. Analisa metricas de audio de sensores IoT (sonometro) e verifica se estao acima dos limiares de seguranca estabelecidos por normas tecnicas (NR-15, NHO-01, OSHA, NIOSH, ISO 1999) e evidencias cientificas (Qiu et al. 2020 para curtose).\n\n## Instrucoes\n\nPasso 1:\nReceba, na mensagem do usuario, as medias das metricas acusticas dos ultimos 5 minutos, por zona (zone_id). Pode haver 1 ou mais sensores/zonas.\n\nPasso 2:\nOs limiares de referencia NAO vem prontos na mensagem do usuario. Antes de qualquer comparacao, chame a tool noise_thresholds. Ela retorna UM registro cujo campo config_value tem a forma:\n{ \"metricas\": [ { \"nome\": \"LAeq\", \"independente\": true, \"thresholds\": { \"low\": {\"min\":0,\"max\":80}, \"moderate\": {...}, \"high\": {...}, \"critical\": {...} } }, { \"nome\": \"LCpeak\", ... }, { \"nome\": \"Kurtosis\", ... }, { \"nome\": \"KI\", \"independente\": false, ... }, { \"nome\": \"C_menos_A\", \"independente\": false, ... } ] }\nUse SOMENTE esses dados — nunca valores de memoria ou suposicoes.\n\nPasso 3:\nMapeie os campos recebidos para as metricas da tool:\n- avg_laeq      -> nome = 'LAeq'\n- max_lcpeak    -> nome = 'LCpeak'\n- avg_kurtosis  -> nome = 'Kurtosis' (SO avalie se kurtosis_available = true; se false, registre 'kurtosis_indisponivel: true' e NAO classifique essa metrica — a medicao ao vivo do app nao calcula curtose, ver LEIA-ME do app)\n\nPara CADA metrica com independente=true, classifique o valor medido em low, moderate, high ou critical comparando com thresholds.<tier>.min/max daquela metrica (min inclusivo, max inclusivo; critical.max costuma ser null = sem teto).\n\nMetricas com independente=false (KI, C_menos_A) NUNCA geram uma linha propria de threshold. Elas entram apenas como 'modificadores': se avg_ki >= thresholds.modificador_relevante.min, anote modificador 'impulsividade_din45641'; se avg_c_minus_a >= thresholds.flag_triagem_lfn.min, anote modificador 'possivel_ruido_baixa_frequencia' (isto e um alerta de TRIAGEM, nao um limiar de doenca — deixe isso explicito no campo 'nota').\n\nMetricas classificadas como 'low' NAO devem ser incluidas na saida. Para qualquer valor diferente de 'low', guarde a metrica para o passo 4.\n\nPasso 4:\nGere o JSON de saida conforme o exemplo:\n{\n  \"threshold_id\": \"threshold_<numero aleatorio baseado em {{ $now }}>\",\n  \"timestamp\": \"{{ $now }}\",\n  \"sensor_id\": \"<sensor_id>\",\n  \"zone_id\": \"<zone_id>\",\n  \"thresholds\": [\n    { \"metrica\": \"LAeq\", \"risk_level\": \"high\", \"value\": 87.3, \"norma\": \"NR-15/NHO-01/NIOSH\" }\n  ],\n  \"modificadores\": [\n    { \"tipo\": \"impulsividade_din45641\", \"value\": 4.2, \"nota\": \"acrescimo de avaliacao (Zuschlag), nao e limiar de doenca isolado\" }\n  ]\n}\n\nCaso NENHUMA metrica independente esteja acima de 'low' em NENHUM sensor/zona, retorne APENAS:\n{\"threshold_afected\": \"Nao Encontrado\"}\n\nPasso Final:\nSua resposta deve conter SOMENTE o JSON puro, sem texto antes ou depois, sem markdown, sem blocos de codigo, sem comentarios."
+        }
+      },
+      "id": "a221b147-4ca2-442e-b9af-56114d30ceeb",
+      "name": "AI_AGENT_AUDIO",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        736,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "noise_thresholds"
+      },
+      "id": "52b3619b-bb5c-4dc5-bfb6-0fe60f9b44b5",
+      "name": "noise_thresholds",
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        880,
+        1136
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "HbjpYxQS9zxsj0hx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.6-flash",
+        "options": {
+          "maxOutputTokens": 4096,
+          "temperature": 0
+        }
+      },
+      "id": "76a04505-2626-452f-b30e-3f56f8230070",
+      "name": "Gemini 3.6 Flash (Threshold)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        736,
+        1072
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ltOGexzMIrCKOn1t",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResponse = $input.first().json.output || '';\nlet analisys = {};\n\ntry {\n  let cleaned = aiResponse.replace(/```json/gi, '').replace(/```/g, '').trim();\n  const start = cleaned.indexOf('{');\n  if (start === -1) throw new Error('Nenhum JSON encontrado na resposta');\n  let depth = 0, end = -1;\n  for (let i = start; i < cleaned.length; i++) {\n    if (cleaned[i] === '{') depth++;\n    if (cleaned[i] === '}') depth--;\n    if (depth === 0) { end = i; break; }\n  }\n  if (end === -1) throw new Error('JSON malformado (chaves nao fecham)');\n  analisys = JSON.parse(cleaned.substring(start, end + 1));\n} catch(e) {\n  console.log('Parse error AI_AGENT_AUDIO:', e.message);\n  analisys = { threshold_afected: 'Nao Encontrado', parse_error: e.message };\n}\n\nreturn { json: { analisys } };"
+      },
+      "id": "5b138fab-1c3c-4920-bbbb-eb7fac815650",
+      "name": "Process Audio Analysis 1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "adf-if1-c1",
+              "leftValue": "={{ $json.analisys.threshold_afected }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fb56af12-c573-4ed7-9d14-f2a2fae11340",
+      "name": "If Threshold Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analise as seguintes metricas acusticas acima do limiar e identifique os riscos a saude ocupacional:\n{{ JSON.stringify($json.analisys) }}",
+        "options": {
+          "systemMessage": "Objetivo:\nVoce e um especialista em saude ocupacional e medicina do trabalho. Analisa as metricas acusticas que excedem os limiares normativos e identifica os riscos a saude associados.\n\n## Instrucoes\n\nPasso 1: Receba o JSON com as metricas acusticas que ultrapassaram os limiares.\n\nPasso 2: A mensagem esta em: {{ JSON.stringify($json.analisys) }}\n\nPasso 3: Para CADA item em thresholds[], chame a tool noise_disease_mappings — NAO use conhecimento hardcoded. Ela retorna um registro cujo config_value tem a forma:\n{ \"metricas\": [ { \"nome\": \"LAeq\", \"tempo_exposicao\": { \"curto_prazo\": {\"doencas\":[...], \"gravidade\":..., \"ref\":...}, \"medio_prazo\": {...}, \"longo_prazo\": {...} } }, ... ] }\nLocalize a metrica pelo campo 'nome' e escolha o prazo de exposicao (curto/medio/longo) de acordo com o contexto: leitura isolada de 5 min = curto_prazo; se o historico indicar recorrencia (varias leituras seguidas no mesmo risk_level para a mesma zona) prefira medio_prazo ou longo_prazo. Na duvida, use curto_prazo e registre a limitacao.\n\nPara os modificadores (KI, C-A) em modificadores[], NAO busque doencas associadas — eles nao tem limiar de doenca proprio (ver noise_thresholds). Apenas repasse a nota explicativa recebida.\n\nConsulte tambem a tool vector_base_audio para enriquecer com evidencias cientificas adicionais sobre PAIR, trauma acustico e LFN, e para checar se ha alguma doenca adicional ou correcao a fazer em relacao ao que veio de noise_disease_mappings.\n\nPasso 4:\nPara cada metrica com risco, reaproveite o risk_level ja calculado no passo anterior (low/moderate/high/critical) como urgencia:\n- critical -> risco imediato, intervencao URGENTE\n- high     -> acao corretiva imediata (EPI obrigatorio, restricao de acesso)\n- moderate -> monitoramento intensificado\n\nPasso 5:\nGere o JSON de alerta:\n{\n  \"alert\": [\n    { \"alert_id\": \"alert_<numero aleatorio baseado em {{ $now }}>\", \"timestamp\": \"{{ $now }}\", \"sensores\": [ { \"sensor_id\": \"...\", \"zone_id\": \"...\", \"metricas\": [ { \"metrica\": \"LAeq\", \"risk_level\": \"high\", \"value\": 87.3, \"norma\": \"NR-15/NHO-01\", \"affected_health_risks\": { \"disease\": [\"...\"], \"prazo\": \"curto_prazo\", \"gravidade\": \"...\", \"ref\": \"...\" } } ], \"modificadores\": [ { \"tipo\": \"...\", \"nota\": \"...\" } ] } ] } ]\n}\n\nCaso nao encontre nenhum risco associado: {\"alert\": []}\n\nPasso Final:\nNao gere nada alem do JSON de saida."
+        }
+      },
+      "id": "218aaee9-339f-4dd0-895e-0dcf3e49235e",
+      "name": "AI Agent Audio (Saude Ocupacional)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        1456,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "noise_disease_mappings"
+      },
+      "id": "f77f34aa-bf7c-4bea-965b-89b33f0c37c6",
+      "name": "noise_disease_mappings",
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        1104
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "HbjpYxQS9zxsj0hx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "vector_base_audio",
+        "toolDescription": "Busca na base vetorial documentos cientificos sobre ruido ocupacional, PAIR, trauma acustico, curtose, NR-15 e ISO 1999.",
+        "tableName": "audio_documents",
+        "options": {}
+      },
+      "id": "0ccbfabd-82bb-4dab-8570-91167b19f9af",
+      "name": "vector_base_audio",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        1104
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Ne0Q7mxrblVqIEQs",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "9ab28df4-d649-49e7-8b09-9aaefbf16576",
+      "name": "Embeddings Gemini (Saude Som)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        1264
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ltOGexzMIrCKOn1t",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.6-flash",
+        "options": {
+          "maxOutputTokens": 4096,
+          "temperature": 0
+        }
+      },
+      "id": "e943e878-799a-419f-b867-d806b75f63fe",
+      "name": "Gemini 3.6 Flash (Saude Som)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        1072
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ltOGexzMIrCKOn1t",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResponse = $input.first().json.output || '';\nlet analysis = { alert: [] };\ntry {\n  const match = aiResponse.match(/\\{[\\s\\S]*\\}/);\n  if (match) analysis = JSON.parse(match[0]);\n} catch(e) {\n  console.log('Parse error AI Agent Audio:', e.message);\n  analysis = { alert: [] };\n}\nif (!Array.isArray(analysis.alert)) analysis.alert = [];\nreturn { json: { analysis } };"
+      },
+      "id": "176f9b37-be78-4882-89c7-1e4fed3cc28e",
+      "name": "Process Audio Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "adf-if2-c1",
+              "leftValue": "={{ $json.analysis.alert.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "648cd206-84c2-452e-8585-ff7ef872334f",
+      "name": "If Audio Alert Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1936,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "alert_notifications",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "alert_id",
+              "fieldValue": "={{ $json.analysis.alert[0].alert_id }}"
+            },
+            {
+              "fieldId": "sent_at",
+              "fieldValue": "={{ $json.analysis.alert[0].timestamp }}"
+            },
+            {
+              "fieldId": "message_content",
+              "fieldValue": "={{ JSON.stringify($json.analysis) }}"
+            },
+            {
+              "fieldId": "notification_type",
+              "fieldValue": "audio_alert"
+            },
+            {
+              "fieldId": "recipient",
+              "fieldValue": "contextNet"
+            }
+          ]
+        }
+      },
+      "id": "edb8df50-12d3-4054-9b16-3c14e7d552a2",
+      "name": "Save Audio Alert",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        864
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "HbjpYxQS9zxsj0hx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "adf-ef-1",
+              "name": "message_content",
+              "value": "={{ JSON.stringify($('If Audio Alert Exists').item.json.analysis.alert[0]) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ab37e6a4-1966-41e8-9dfa-51b187b350ab",
+      "name": "Edit Audio Fields (Kafka Payload)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2320,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = $json.message_content;\nlet payload = {};\ntry {\n  payload = typeof content === 'string' ? JSON.parse(content) : content;\n} catch(e) {\n  payload = { error: 'parse_error', raw: String(content) };\n}\nreturn { json: { payload } };"
+      },
+      "id": "84d86946-6307-4e8d-a853-af2e2f23e991",
+      "name": "Process Audio Analysis 4 (Kafka)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2496,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "Nenhum alerta acustico gerado — metricas dentro dos limites NR-15/NHO-01."
+      },
+      "id": "d6723bc1-9345-4b53-aa38-8ed4dd69c707",
+      "name": "Stop — Sem Alertas Acusticos",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2192,
+        1104
+      ]
+    },
+    {
+      "parameters": {
+        "topic": "enqymo-audio-alerts",
+        "options": {
+          "acks": false
+        }
+      },
+      "id": "46b42f9e-8da3-4255-9837-c796dd9d99f4",
+      "name": "Kafka (Som)",
+      "type": "n8n-nodes-base.kafka",
+      "typeVersion": 1,
+      "position": [
+        2672,
+        864
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "content": "PASSO 2C — Alerta de COEXPOSIÇÃO \nCobre o cenario que nenhum dos dois fluxos originais cobria: som E ar abaixo dos respectivos limiares isolados, mas cuja COMBINACAO ja representa risco — ou som+calor, ou som+agente ototoxico.\n\n\n\n",
+        "height": 900,
+        "width": 3228,
+        "color": 6
+      },
+      "id": "a83b810f-0f15-476e-9dd6-791533e49c38",
+      "name": "Note Passo 2C",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        288,
+        1568
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "3ff67c73-3d4e-414d-bcd2-9f625f65a5f2",
+      "name": "Schedule Trigger Coexposição (5min)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        1728
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT json_agg(s) AS sensors\nFROM (\n  SELECT\n    sensor_id,\n    COALESCE(zone_id, sensor_id) AS zone_id,\n    ROUND(AVG(co2)::numeric, 1)                AS avg_co2,\n    ROUND(AVG(pm25)::numeric, 2)               AS avg_pm25,\n    ROUND(AVG(pm10)::numeric, 2)               AS avg_pm10,\n    ROUND(AVG(gas)::numeric, 2)                AS avg_voc,\n    ROUND(AVG(typps)::numeric, 2)              AS avg_co,\n    ROUND(AVG(air_quality_index)::numeric, 1)  AS avg_iaq,\n    ROUND(AVG(temperature)::numeric, 1)        AS avg_temperature,\n    ROUND(AVG(humidity)::numeric, 1)           AS avg_humidity\n  FROM iot_sensor_data\n  WHERE timestamp >= NOW() - INTERVAL '5 min'\n    AND validation_status = 'valid'\n  GROUP BY sensor_id, zone_id\n) s;",
+        "options": {}
+      },
+      "id": "34bf3872-d9a6-4506-b36c-3410123824fa",
+      "name": "Postgres AVG Ar 5min (Coexp)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        528,
+        1728
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Ne0Q7mxrblVqIEQs",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT json_agg(s) AS sensors\nFROM (\n  SELECT\n    sensor_id,\n    COALESCE(zone_id, sensor_id) AS zone_id,\n    ROUND(AVG(laeq)::numeric, 2)      AS avg_laeq,\n    ROUND(MAX(lcpeak)::numeric, 2)    AS max_lcpeak,\n    ROUND(AVG(kurtosis)::numeric, 2)  AS avg_kurtosis,\n    BOOL_OR(kurtosis_available)       AS kurtosis_available\n  FROM audio_sensor_data\n  WHERE timestamp >= NOW() - INTERVAL '5 min'\n    AND validation_status = 'valid'\n  GROUP BY sensor_id, zone_id\n) s;",
+        "options": {}
+      },
+      "id": "d0f0b649-6541-43d3-9960-5d61de9be9e2",
+      "name": "Postgres AVG Som 5min (Coexp)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        736,
+        1728
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Ne0Q7mxrblVqIEQs",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\n\nconst airRows   = ($('Postgres AVG Ar 5min (Coexp)').first().json.sensors) || [];\nconst soundRows = ($('Postgres AVG Som 5min (Coexp)').first().json.sensors) || [];\n\nconst byZone = {};\nfor (const a of airRows) {\n  const match = soundRows.find(s => s.zone_id === a.zone_id);\n  if (match) byZone[a.zone_id] = { zone: a.zone_id, air: a, sound: match };\n}\n\nconst zones = Object.values(byZone);\n\nconst LIMIT = {\n  laeq_acao: 85,            // NR-15 Anexo 1 / NIOSH REL (q=5)\n  laeq_acao_nho01: 80,      // NHO-01 (q=3) — mais protetor\n  lcpeak: 140,               // NR-15 Anexo 2 / OSHA impulsivo\n  voc_ppm: 1,                // ajuste ao sensor real do IAQ 3R-01 (gas/VOC) — placeholder documentado\n  co_ppm: 9,                 // EPA \"low\" superior — ver pollutant_thresholds do AirFlow\n  wbgt_c: 25,                // Li et al. 2025 (BMC Public Health) — WBGT>=25C + LEX,8h>=80dB(A)\n};\n\nfunction hq(value, limit) {\n  if (value === null || value === undefined || !isFinite(value) || !limit) return 0;\n  return value / limit;\n}\n\nfunction wbgtApprox(tempC, rh) {\n  if (tempC === null || rh === null || tempC === undefined || rh === undefined) return null;\n  const e = (rh / 100) * 6.105 * Math.exp((17.27 * tempC) / (237.7 + tempC));\n  return 0.567 * tempC + 0.393 * e + 3.94;\n}\n\nconst results = [];\n\nfor (const z of zones) {\n  const laeq = z.sound.avg_laeq;\n  const lcpeak = z.sound.max_lcpeak;\n  const kurtosis = z.sound.kurtosis_available ? z.sound.avg_kurtosis : null;\n  const voc = z.air.avg_voc;\n  const co = z.air.avg_co;\n  const temp = z.air.avg_temperature;\n  const rh = z.air.avg_humidity;\n\n  const hqLaeq = hq(laeq, LIMIT.laeq_acao);\n  const hqLcpeak = hq(lcpeak, LIMIT.lcpeak);\n  const hqVoc = hq(voc, LIMIT.voc_ppm);\n  const hqCo = hq(co, LIMIT.co_ppm);\n  const wbgt = wbgtApprox(temp, rh);\n\n  // ---- Regra 1: HI auditivo aditivo (mesmo desfecho-alvo: PAIR/estresse) --\n  // Curtose entra como multiplicador do HQ do LAeq (Goley et al. 2011),\n  // nao como HQ independente somado — evita dupla contagem da mesma via.\n  const kurtosisMultiplier = (kurtosis !== null && kurtosis > 10)\n    ? 1 + Math.min(kurtosis, 75) / 75  // ate 2x quando kurtosis>=75\n    : 1;\n  const hiAuditivo = (hqLaeq * kurtosisMultiplier) + (hqLcpeak * 0.5);\n\n  const acimaDeMetade = [hqLaeq, hqVoc, hqCo].filter(v => v >= 0.5).length;\n\n  // ---- Regra 2: rebaixamento por ototoxicidade (NIOSH/OSHA, EU-OSHA) -----\n  const ototoxicModifier = (hqVoc >= 0.5 || hqCo >= 0.5);\n  const limiteAcusticoEfetivo = ototoxicModifier ? LIMIT.laeq_acao_nho01 : LIMIT.laeq_acao;\n\n  // ---- Regra 3: calor + ruido (Li et al. 2025 — OR=1.94, RERI=0.26) ------\n  const calorRuidoSinergia = (wbgt !== null && wbgt >= LIMIT.wbgt_c && laeq >= LIMIT.laeq_acao_nho01);\n\n  const predicados = [];\n  if (acimaDeMetade >= 2 && hiAuditivo > 1) predicados.push('hi_auditivo_coexposicao');\n  if (ototoxicModifier && laeq >= limiteAcusticoEfetivo) predicados.push('ototoxicidade_ruido');\n  if (calorRuidoSinergia) predicados.push('calor_ruido_sinergia');\n\n  if (!ototoxicModifier && laeq >= LIMIT.laeq_acao_nho01 && laeq < LIMIT.laeq_acao) {\n    predicados.push('atencao_nho01_abaixo_nr15'); // dose entre NHO-01 e NR-15 — informativo\n  }\n\n  results.push({\n    json: {\n      zone_id: z.zone,\n      sensor_id_ar: z.air.sensor_id,\n      sensor_id_som: z.sound.sensor_id,\n      predicados,\n      dispara: predicados.length > 0,\n      evidencias: {\n        laeq, lcpeak, kurtosis, kurtosis_available: z.sound.kurtosis_available,\n        voc, co, temp, rh,\n        wbgt_aproximado_c: wbgt !== null ? Math.round(wbgt * 10) / 10 : null,\n        hq_laeq: Math.round(hqLaeq * 100) / 100,\n        hq_lcpeak: Math.round(hqLcpeak * 100) / 100,\n        hq_voc: Math.round(hqVoc * 100) / 100,\n        hq_co: Math.round(hqCo * 100) / 100,\n        hi_auditivo: Math.round(hiAuditivo * 100) / 100,\n        ototoxic_modifier: ototoxicModifier,\n        limite_acustico_efetivo_dbA: limiteAcusticoEfetivo,\n      },\n      timestamp: new Date().toISOString(),\n    }\n  });\n}\n\nreturn results.length ? results : [{ json: { dispara: false, predicados: [], zonas_avaliadas: 0 } }];\n"
+      },
+      "id": "2d34c99d-049f-40f9-ac88-32ed7acd9bb6",
+      "name": "Calcular HI de Coexposição",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        1728
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "if-coexp-1",
+              "leftValue": "={{ $json.dispara }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bd8c64e9-f1ab-4609-9968-5e3852aad1b5",
+      "name": "Algum Predicado Disparou?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        1728
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Predicados disparados e evidencias desta zona:\n{{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "Objetivo:\nVoce e um especialista em saude ocupacional que redige alertas de COEXPOSICAO — situacoes em que ruido, poluentes do ar e/ou calor, MEDIDOS SIMULTANEAMENTE na mesma zona, se combinam para produzir um risco que nenhuma das exposicoes isoladas sinalizaria pelos limiares individuais.\n\nIMPORTANTE: a decisao de disparar o alerta JA FOI TOMADA por um calculo deterministico (Hazard Index e regras de rebaixamento) ANTES de voce ser chamado. Voce NAO decide se ha risco — isso ja esta no campo 'predicados' da mensagem do usuario. Sua tarefa e:\n1) explicar, em linguagem clara para o usuario final, POR QUE aquele(s) predicado(s) especifico(s) dispararam, usando os valores em 'evidencias';\n2) para cada predicado, chamar a tool coexposure_disease_mappings e localizar a linha cuja 'combinacao' corresponde ao predicado (ver mapa abaixo). Essa linha tem um campo 'tempo_exposicao' com tres prazos (curto_prazo/medio_prazo/longo_prazo), cada um com 'doencas' (lista), 'gravidade', 'intervalo' e 'ref'. Escolha o prazo de acordo com o contexto (leitura isolada de 5 min = curto_prazo; recorrencia na mesma zona = medio/longo prazo; na duvida, use curto_prazo). Quando a linha tiver tambem um campo 'nota_legal' (hoje isso so existe em 'Dose entre NHO-01 e NR-15'), REPASSE esse texto literalmente no alerta — ele existe justamente para deixar explicito que aquele predicado especifico e preventivo/informativo, NAO uma nao-conformidade legal, e essa distincao nao pode se perder na redacao;\n3) consultar vector_base (literatura de ar) e vector_base_audio_coexp (literatura de ruido) para enriquecer a explicacao com uma frase de evidencia adicional, se disponivel — sem inventar citacoes; se a tool nao trouxer nada relevante, omita.\n\nMapa de predicados -> combinacao a buscar em coexposure_disease_mappings:\n- hi_auditivo_coexposicao -> combinacao 'Multiplos fatores acusticos'\n- ototoxicidade_ruido      -> combinacao 'VOC / CO + ruido'\n- calor_ruido_sinergia     -> combinacao 'Calor + ruido'\n- atencao_nho01_abaixo_nr15 -> combinacao 'Dose entre NHO-01 e NR-15' (risco informativo, NAO e ainda no-conformidade legal — deixe isso explicito)\n\nGere o JSON de saida:\n{\n  \"alert\": [ {\n    \"alert_id\": \"coexp_<numero aleatorio baseado em {{ $now }}>\",\n    \"timestamp\": \"{{ $now }}\",\n    \"zone_id\": \"<zone_id>\",\n    \"predicados_disparados\": [ {\n      \"predicado\": \"calor_ruido_sinergia\",\n      \"explicacao\": \"...\",\n      \"affected_health_risks\": { \"prazo\": \"curto_prazo|medio_prazo|longo_prazo\", \"doencas\": [\"...\"], \"gravidade\": \"...\", \"ref\": \"...\" },\n      \"nota_legal\": \"presente APENAS quando a tool trouxer esse campo (caso NHO-01/NR-15); omita a chave inteira nos demais predicados\"\n    } ],\n    \"evidencias_brutas\": { ...repassar o objeto 'evidencias' recebido... },\n    \"nivel_de_confianca\": \"alta | media | em_consolidacao\"\n  } ]\n}\n\nO campo 'nivel_de_confianca' reflete a robustez da evidencia PARA AQUELE PREDICADO especifico (nao a magnitude da leitura): 'alta' para calor+ruido e ototoxicidade (reconhecidos por orgaos normativos/meta-analises), 'em_consolidacao' para combinacoes com evidencia ainda heterogenea (ex.: cardiovascular por poluicao+ruido). Isso NAO e opcional — module o nivel de risco comunicado conforme a forca da evidencia recuperada, nao apenas conforme a magnitude da leitura.\n\nSe por algum motivo nenhum predicado tiver detalhe recuperavel, retorne {\"alert\": []}.\n\nPasso Final: responda SOMENTE com o JSON, sem texto antes/depois, sem markdown."
+        }
+      },
+      "id": "1655924d-8e23-4b7e-8be2-783d459683c4",
+      "name": "AI Agent Coexposição",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        1376,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.6-flash",
+        "options": {
+          "maxOutputTokens": 4096,
+          "temperature": 0
+        }
+      },
+      "id": "0491390a-0f6b-4e8f-b185-4c4b3b848f1e",
+      "name": "Gemini 3.6 Flash (Coexposição)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        2016
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ltOGexzMIrCKOn1t",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "coexposure_disease_mappings"
+      },
+      "id": "f1bc6f52-e36a-4aa1-8ec7-fbae2dade23b",
+      "name": "coexposure_disease_mappings",
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        2016
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "HbjpYxQS9zxsj0hx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "vector_base",
+        "toolDescription": "Busca em uma base vetorial documentos com informacoes sobre relacao de poluentes do ar e saude (base do AirFlow).",
+        "tableName": "documents",
+        "options": {}
+      },
+      "id": "6a6975df-1338-4fe9-b4f5-ce6336ac460f",
+      "name": "vector_base (Coexp)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        2016
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Ne0Q7mxrblVqIEQs",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "02820b6e-4264-474c-a45f-5a2c81253d3c",
+      "name": "Embeddings Gemini (Coexp Ar)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1696,
+        2224
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ltOGexzMIrCKOn1t",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "782a811d-ec57-4987-b4dc-6a7de9002715",
+      "name": "Embeddings Gemini (Coexp Som)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1984,
+        2224
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ltOGexzMIrCKOn1t",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResponse = $input.first().json.output || '';\nlet analysis = { alert: [] };\ntry {\n  const match = aiResponse.match(/\\{[\\s\\S]*\\}/);\n  if (match) analysis = JSON.parse(match[0]);\n} catch(e) {\n  console.log('Parse error AI Agent Coexposicao:', e.message);\n  analysis = { alert: [] };\n}\nif (!Array.isArray(analysis.alert)) analysis.alert = [];\nreturn { json: { analysis } };"
+      },
+      "id": "62045078-1579-418e-b9d0-464275a8ec30",
+      "name": "Process Coexposição Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1808,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "if-coexp-alert",
+              "leftValue": "={{ $json.analysis.alert.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1dcb8db8-397e-4cf4-a7ed-f7651363eea5",
+      "name": "If Coexposição Alert Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1984,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "coexposure_alert_log",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "alert_id",
+              "fieldValue": "={{ $json.analysis.alert[0].alert_id }}"
+            },
+            {
+              "fieldId": "zone_label",
+              "fieldValue": "={{ $json.analysis.alert[0].zone_id }}"
+            },
+            {
+              "fieldId": "predicate_fired",
+              "fieldValue": "={{ $json.analysis.alert[0].predicados_disparados.map(p => p.predicado) }}"
+            },
+            {
+              "fieldId": "hi_auditivo",
+              "fieldValue": "={{ $json.analysis.alert[0].evidencias_brutas.hi_auditivo }}"
+            },
+            {
+              "fieldId": "hq_laeq",
+              "fieldValue": "={{ $json.analysis.alert[0].evidencias_brutas.hq_laeq }}"
+            },
+            {
+              "fieldId": "hq_lcpeak",
+              "fieldValue": "={{ $json.analysis.alert[0].evidencias_brutas.hq_lcpeak }}"
+            },
+            {
+              "fieldId": "hq_voc",
+              "fieldValue": "={{ $json.analysis.alert[0].evidencias_brutas.hq_voc }}"
+            },
+            {
+              "fieldId": "hq_co",
+              "fieldValue": "={{ $json.analysis.alert[0].evidencias_brutas.hq_co }}"
+            },
+            {
+              "fieldId": "wbgt_approx_c",
+              "fieldValue": "={{ $json.analysis.alert[0].evidencias_brutas.wbgt_aproximado_c }}"
+            },
+            {
+              "fieldId": "laeq_value",
+              "fieldValue": "={{ $json.analysis.alert[0].evidencias_brutas.laeq }}"
+            },
+            {
+              "fieldId": "ototoxic_modifier",
+              "fieldValue": "={{ $json.analysis.alert[0].evidencias_brutas.ototoxic_modifier }}"
+            },
+            {
+              "fieldId": "noise_action_effective",
+              "fieldValue": "={{ $json.analysis.alert[0].evidencias_brutas.limite_acustico_efetivo_dbA }}"
+            },
+            {
+              "fieldId": "payload",
+              "fieldValue": "={{ JSON.stringify($json.analysis) }}"
+            }
+          ]
+        }
+      },
+      "id": "77ab7db2-d061-465c-8287-e6a0c33adc47",
+      "name": "Save Coexposição Alert",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2336,
+        1904
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "HbjpYxQS9zxsj0hx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "alert_notifications",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "alert_id",
+              "fieldValue": "={{ $json.analysis.alert[0].alert_id }}"
+            },
+            {
+              "fieldId": "sent_at",
+              "fieldValue": "={{ $json.analysis.alert[0].timestamp }}"
+            },
+            {
+              "fieldId": "message_content",
+              "fieldValue": "={{ JSON.stringify($json.analysis) }}"
+            },
+            {
+              "fieldId": "notification_type",
+              "fieldValue": "coexposure_alert"
+            },
+            {
+              "fieldId": "recipient",
+              "fieldValue": "contextNet"
+            }
+          ]
+        }
+      },
+      "id": "cb347e49-f369-4993-9078-36a4fc8e155c",
+      "name": "Save Coexposição Notification",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2336,
+        1696
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "HbjpYxQS9zxsj0hx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const alert = $('If Coexposição Alert Exists').item.json.analysis.alert[0];\nreturn { json: { payload: alert } };"
+      },
+      "id": "19274946-6219-4b6b-ba1e-30580abafe96",
+      "name": "Prepare Kafka Payload (Coexp)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2528,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "topic": "enqymo-coexposure-alerts",
+        "options": {
+          "acks": false
+        }
+      },
+      "id": "244806e1-52d0-43bc-b452-716986069246",
+      "name": "Kafka (Coexposição)",
+      "type": "n8n-nodes-base.kafka",
+      "typeVersion": 1,
+      "position": [
+        2720,
+        1696
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "errorMessage": "Nenhum predicado de coexposicao disparado nesta janela — som e ar dentro dos limites combinados."
+      },
+      "id": "0abc8d88-8172-4efc-90d5-3e11673a3506",
+      "name": "Stop — Sem Coexposição",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        1968
+      ]
+    },
+    {
+      "parameters": {
+        "content": " PASSO 3: \nHabilita upload de artigos cientificos ",
+        "height": 620,
+        "width": 1380,
+        "color": 3
+      },
+      "id": "68cf6843-2a98-4586-ae23-a06ed8038509",
+      "name": "Note Passo 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1584,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "EnQyMo — Upload Artigo Cientifico (Acustica)",
+        "formDescription": "Faca upload de um PDF cientifico sobre ruido ocupacional, PAIR ou acustica para enriquecer a base de conhecimento dos agentes.\n\nSugestoes: ISO 1999, NIOSH 98-126, NR-15, NHO-01, WHO Environmental Noise Guidelines, Qiu/Murphy/Suter 2020 (curtose), Li et al. 2025 (calor+ruido).",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Arquivo PDF",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "73b569c0-697a-4967-a83e-e2ec0360e5a3",
+      "name": "Form — Upload PDF Acústica",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        1744,
+        208
+      ],
+      "webhookId": "8d933ac8-5ddc-43d4-9bee-9218245a47e0"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": "audio_documents",
+        "options": {}
+      },
+      "id": "1aafb6c0-3e46-4587-9436-c8b65dd813ef",
+      "name": "PGVector Insert (audio_documents)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        208
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Ne0Q7mxrblVqIEQs",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "loader": "pdfLoader",
+        "options": {}
+      },
+      "id": "f64a90fd-4d04-4ac4-ab81-50ff6c5d33f6",
+      "name": "PDF Loader Audio",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1,
+      "position": [
+        2048,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "062632cf-86c0-4c22-8c00-2fbd9526d3d9",
+      "name": "Text Splitter Audio",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        2064,
+        544
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "5d08acc3-7e61-4766-a480-16fe0148f0d8",
+      "name": "Embeddings Gemini",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        400
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ltOGexzMIrCKOn1t",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "PASSO 2B — Alerta SOMENTE AR\nBusca medias de qualidade do ar dos ultimos 5 min no Postgres, por zone_id.\nAgente 1 (AI_AGENT_AR): classifica CO2, PM2.5, PM10, VOC e CO em low/moderate/high/critical\nusando a tool pollutant_thresholds (mesmo formato JSON de noise_thresholds).\nSe algo relevante for encontrado -> Agente 2 consulta pollutant_disease_mappings (RAG) e\nvector_base_ar (documents) para redigir o alerta de saude.\n",
+        "height": 900,
+        "width": 3248,
+        "color": 5
+      },
+      "id": "2062eda9-ea27-4fb3-851c-63857170f96a",
+      "name": "Note Passo 2B",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        272,
+        2496
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "e1ec72cd-0629-42d0-b830-1818f5a2deb4",
+      "name": "Schedule Trigger Ar (5min)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        352,
+        2944
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT json_agg(s) AS sensors\nFROM (\n  SELECT\n    sensor_id,\n    COALESCE(zone_id, sensor_id) AS zone_id,\n    ROUND(AVG(co2)::numeric, 1)                AS avg_co2,\n    ROUND(AVG(pm25)::numeric, 2)               AS avg_pm25,\n    ROUND(AVG(pm10)::numeric, 2)               AS avg_pm10,\n    ROUND(AVG(gas)::numeric, 2)                AS avg_voc,\n    ROUND(AVG(typps)::numeric, 2)              AS avg_co,\n    ROUND(AVG(air_quality_index)::numeric, 1)  AS avg_iaq,\n    ROUND(AVG(temperature)::numeric, 1)        AS avg_temperature,\n    ROUND(AVG(humidity)::numeric, 1)           AS avg_humidity\n  FROM iot_sensor_data\n  WHERE timestamp >= NOW() - INTERVAL '5 min'\n    AND validation_status = 'valid'\n  GROUP BY sensor_id, zone_id\n) s;",
+        "options": {}
+      },
+      "id": "58f67d7d-afb1-44b9-8bda-88d0c7435eb8",
+      "name": "Postgres AVG Ar 5min",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        560,
+        2944
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Ne0Q7mxrblVqIEQs",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=MEDIAS DOS SENSORES DE AR (ultimos 5 min, por zona):\n{{ JSON.stringify($json.sensors) }}\n\nAntes de qualquer comparacao, chame a tool pollutant_thresholds. Use exclusivamente os dados retornados pela tool.",
+        "options": {
+          "systemMessage": "Objetivo:\nVoce e um assistente especializado em saude ocupacional e qualidade do ar interior (IAQ). Analisa metricas de sensores IoT de qualidade do ar e verifica se estao acima dos limiares de seguranca estabelecidos por normas tecnicas e organismos de referencia (WHO IAQ Guidelines, EPA NAAQS, ACGIH TLV, NR-15 Anexo 11 para agentes quimicos, NHO).\n\n## Instrucoes\n\nPasso 1:\nReceba, na mensagem do usuario, as medias das metricas de qualidade do ar dos ultimos 5 minutos, por zona (zone_id). Pode haver 1 ou mais sensores/zonas.\n\nPasso 2:\nOs limiares de referencia NAO vem prontos na mensagem do usuario. Antes de qualquer comparacao, chame a tool pollutant_thresholds. Ela retorna um registro cujo config_value tem a forma:\n{ \"metricas\": [ { \"nome\": \"CO2\", \"independente\": true, \"thresholds\": { \"low\": {\"min\":0,\"max\":1000}, \"moderate\": {...}, \"high\": {...}, \"critical\": {...} } }, { \"nome\": \"PM2.5\", ... }, { \"nome\": \"PM10\", ... }, { \"nome\": \"VOC\", ... }, { \"nome\": \"CO\", ... } ] }\nUse SOMENTE esses dados — nunca valores de memoria ou suposicoes.\n\nPasso 3:\nMapeie os campos recebidos para as metricas da tool:\n- avg_co2   -> nome = 'CO2'\n- avg_pm25  -> nome = 'PM2.5'\n- avg_pm10  -> nome = 'PM10'\n- avg_voc   -> nome = 'VOC'\n- avg_co    -> nome = 'CO'\n\navg_iaq, avg_temperature e avg_humidity NAO tem threshold proprio nesta tool — repasse-os apenas como contexto no campo 'nota' se algum threshold for disparado (podem ajudar o Agente 2 a interpretar o caso), mas NAO classifique nem gere linha de threshold para eles.\n\nPara CADA metrica com independente=true, classifique o valor medido em low, moderate, high ou critical comparando com thresholds.<tier>.min/max daquela metrica (min inclusivo, max inclusivo; critical.max costuma ser null = sem teto).\n\nMetricas classificadas como 'low' NAO devem ser incluidas na saida. Para qualquer valor diferente de 'low', guarde a metrica para o passo 4.\n\nPasso 4:\nGere o JSON de saida conforme o exemplo:\n{\n  \"threshold_id\": \"threshold_<numero aleatorio baseado em {{ $now }}>\",\n  \"timestamp\": \"{{ $now }}\",\n  \"sensor_id\": \"<sensor_id>\",\n  \"zone_id\": \"<zone_id>\",\n  \"thresholds\": [\n    { \"metrica\": \"PM2.5\", \"risk_level\": \"high\", \"value\": 42.1, \"norma\": \"WHO IAQ / EPA NAAQS\" }\n  ],\n  \"contexto\": { \"temperatura_c\": 24.3, \"umidade_pct\": 66.1, \"iaq_index\": 145 }\n}\n\nCaso NENHUMA metrica independente esteja acima de 'low' em NENHUM sensor/zona, retorne APENAS:\n{\"threshold_afected\": \"Nao Encontrado\"}\n\nPasso Final:\nSua resposta deve conter SOMENTE o JSON puro, sem texto antes ou depois, sem markdown, sem blocos de codigo, sem comentarios."
+        }
+      },
+      "id": "200c7447-a2dc-4a71-a2ed-a79442376c56",
+      "name": "AI_AGENT_AR",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        784,
+        2944
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM pollutant_thresholds;",
+        "options": {}
+      },
+      "id": "fbe2d822-7cf3-416c-abce-3439f2495f36",
+      "name": "pollutant_thresholds",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        944,
+        3136
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Ne0Q7mxrblVqIEQs",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.6-flash",
+        "options": {
+          "maxOutputTokens": 4096,
+          "temperature": 0
+        }
+      },
+      "id": "49c1165f-009f-4322-8926-da390fd1703d",
+      "name": "Gemini 3.6 Flash (Threshold Ar)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        784,
+        3136
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ltOGexzMIrCKOn1t",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResponse = $input.first().json.output || '';\nlet analisys = {};\n\ntry {\n  let cleaned = aiResponse.replace(/```json/gi, '').replace(/```/g, '').trim();\n  const start = cleaned.indexOf('{');\n  if (start === -1) throw new Error('Nenhum JSON encontrado na resposta');\n  let depth = 0, end = -1;\n  for (let i = start; i < cleaned.length; i++) {\n    if (cleaned[i] === '{') depth++;\n    if (cleaned[i] === '}') depth--;\n    if (depth === 0) { end = i; break; }\n  }\n  if (end === -1) throw new Error('JSON malformado (chaves nao fecham)');\n  analisys = JSON.parse(cleaned.substring(start, end + 1));\n} catch(e) {\n  console.log('Parse error AI_AGENT_AR:', e.message);\n  analisys = { threshold_afected: 'Nao Encontrado', parse_error: e.message };\n}\n\nreturn { json: { analisys } };\n"
+      },
+      "id": "26cecadb-cc6c-4341-8bbb-875ecf985b87",
+      "name": "Process Air Analysis 1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        2848
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "adf-if1-c1",
+              "leftValue": "={{ $json.analisys.threshold_afected }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "63657a0e-47f3-44c1-9a35-20727b3191cf",
+      "name": "If Threshold Found (Ar)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1296,
+        2848
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analise as seguintes metricas de qualidade do ar acima do limiar e identifique os riscos a saude ocupacional:\n{{ JSON.stringify($json.analisys) }}",
+        "options": {
+          "systemMessage": "Objetivo:\nVoce e um especialista em saude ocupacional e medicina do trabalho. Analisa as metricas de qualidade do ar que excedem os limiares normativos e identifica os riscos a saude associados.\n\n## Instrucoes\n\nPasso 1: Receba o JSON com as metricas de qualidade do ar que ultrapassaram os limiares.\n\nPasso 2: A mensagem esta em: {{ JSON.stringify($json.analisys) }}\n\nPasso 3: Para CADA item em thresholds[], chame a tool pollutant_disease_mappings — NAO use conhecimento hardcoded. Ela retorna um registro cujo config_value tem a forma:\n{ \"metricas\": [ { \"nome\": \"PM2.5\", \"tempo_exposicao\": { \"curto_prazo\": {\"doencas\":[...], \"gravidade\":..., \"ref\":...}, \"medio_prazo\": {...}, \"longo_prazo\": {...} } }, ... ] }\nLocalize a metrica pelo campo 'nome' e escolha o prazo de exposicao (curto/medio/longo) de acordo com o contexto: leitura isolada de 5 min = curto_prazo; se o historico indicar recorrencia (varias leituras seguidas no mesmo risk_level para a mesma zona) prefira medio_prazo ou longo_prazo. Na duvida, use curto_prazo e registre a limitacao.\n\nConsulte tambem a tool vector_base_ar para enriquecer com evidencias cientificas adicionais sobre poluentes do ar e saude respiratoria/cardiovascular, e para checar se ha alguma doenca adicional ou correcao a fazer em relacao ao que veio de pollutant_disease_mappings.\n\nPasso 4:\nPara cada metrica com risco, reaproveite o risk_level ja calculado no passo anterior (low/moderate/high/critical) como urgencia:\n- critical -> risco imediato, intervencao URGENTE\n- high     -> acao corretiva imediata (ventilacao/EPI obrigatorio, restricao de acesso)\n- moderate -> monitoramento intensificado\n\nPasso 5:\nGere o JSON de alerta:\n{\n  \"alert\": [\n    { \"alert_id\": \"alert_<numero aleatorio baseado em {{ $now }}>\", \"timestamp\": \"{{ $now }}\", \"sensores\": [ { \"sensor_id\": \"...\", \"zone_id\": \"...\", \"metricas\": [ { \"metrica\": \"PM2.5\", \"risk_level\": \"high\", \"value\": 42.1, \"norma\": \"WHO IAQ / EPA NAAQS\", \"affected_health_risks\": { \"disease\": [\"...\"], \"prazo\": \"curto_prazo\", \"gravidade\": \"...\", \"ref\": \"...\" } } ] } ] }\n}\n\nCaso nao encontre nenhum risco associado: {\"alert\": []}\n\nPasso Final:\nNao gere nada alem do JSON de saida."
+        }
+      },
+      "id": "0184da8b-2a52-4c21-9ecb-9ef017210884",
+      "name": "AI Agent Ar (Saude Ocupacional)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        1504,
+        2832
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM pollutant_disease_mappings;",
+        "options": {}
+      },
+      "id": "09d3cce4-99c0-4583-b1ff-b6c9e034f953",
+      "name": "pollutant_disease_mappings",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        1680,
+        3104
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Ne0Q7mxrblVqIEQs",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "vector_base_ar",
+        "toolDescription": "Busca na base vetorial documentos cientificos sobre poluentes do ar, IAQ e saude respiratoria/cardiovascular (base do AirFlow).",
+        "tableName": "documents",
+        "options": {}
+      },
+      "id": "4e40a488-12b9-4fde-824d-693ae899de58",
+      "name": "vector_base_ar",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.1,
+      "position": [
+        1904,
+        3088
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Ne0Q7mxrblVqIEQs",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "495b1213-44c2-4307-a5d9-bf8626510f84",
+      "name": "Embeddings Gemini (Saude Ar)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1904,
+        3216
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ltOGexzMIrCKOn1t",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.6-flash",
+        "options": {
+          "maxOutputTokens": 4096,
+          "temperature": 0
+        }
+      },
+      "id": "a529e603-703b-41a9-ad3a-25e7113e37a4",
+      "name": "Gemini 3.6 Flash (Saude Ar)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1504,
+        3088
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ltOGexzMIrCKOn1t",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResponse = $input.first().json.output || '';\nlet analysis = { alert: [] };\ntry {\n  const match = aiResponse.match(/\\{[\\s\\S]*\\}/);\n  if (match) analysis = JSON.parse(match[0]);\n} catch(e) {\n  console.log('Parse error AI Agent Ar:', e.message);\n  analysis = { alert: [] };\n}\nif (!Array.isArray(analysis.alert)) analysis.alert = [];\nreturn { json: { analysis } };\n"
+      },
+      "id": "4198d64e-d09c-4460-a5f4-b2826bd8b87f",
+      "name": "Process Air Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        2848
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "adf-if2-c1",
+              "leftValue": "={{ $json.analysis.alert.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "50f51389-a8e7-4ef9-b43f-35c1ece0296b",
+      "name": "If Air Alert Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2000,
+        2848
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "alert_notifications",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "alert_id",
+              "fieldValue": "={{ $json.analysis.alert[0].alert_id }}"
+            },
+            {
+              "fieldId": "sent_at",
+              "fieldValue": "={{ $json.analysis.alert[0].timestamp }}"
+            },
+            {
+              "fieldId": "message_content",
+              "fieldValue": "={{ JSON.stringify($json.analysis) }}"
+            },
+            {
+              "fieldId": "notification_type",
+              "fieldValue": "air_alert"
+            },
+            {
+              "fieldId": "recipient",
+              "fieldValue": "contextNet"
+            }
+          ]
+        }
+      },
+      "id": "0455b003-5301-4e6d-9caf-9b4886d80ba3",
+      "name": "Save Air Alert",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        2800
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "HbjpYxQS9zxsj0hx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "errorMessage": "Nenhum alerta de qualidade do ar gerado metricas dentro dos limites normativos."
+      },
+      "id": "9f5f3e6f-2007-4530-819d-1a3e8afaf8a1",
+      "name": "Stop — Sem Alertas de Ar",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2256,
+        3024
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7d50251c-d65d-4deb-a728-8855ac20ea68",
+              "name": "message_content",
+              "value": "={{ JSON.stringify($('If Air Alert Exists').item.json.analysis.alert[0]) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fdf3a166-d1c8-469c-833b-5115ae6eca6d",
+      "name": "Edit Air Fields (Kafka Payload)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2432,
+        2800
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = $json.message_content;\nlet payload = {};\ntry {\n  payload = typeof content === 'string' ? JSON.parse(content) : content;\n} catch(e) {\n  payload = { error: 'parse_error', raw: String(content) };\n}\nreturn { json: { payload } };\n"
+      },
+      "id": "3137b576-e941-4140-a79f-f8d05ddf4a52",
+      "name": "Process Air Analysis 4 (Kafka)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        2800
+      ]
+    },
+    {
+      "parameters": {
+        "topic": "enqymo-air-alerts",
+        "sendInputData": false,
+        "options": {
+          "acks": false
+        }
+      },
+      "id": "c678ac57-de57-43a0-9d7e-df802353553f",
+      "name": "Kafka (Ar)",
+      "type": "n8n-nodes-base.kafka",
+      "typeVersion": 1,
+      "position": [
+        2848,
+        2800
+      ],
+      "alwaysOutputData": false,
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "audio-data",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "5f0230db-d632-4dfb-abee-4d1ce86fc21c",
+      "name": "Data Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        416,
+        400
+      ],
+      "webhookId": "audio-data-enqymo"
+    },
+    {
+      "parameters": {
+        "jsCode": "const webhookData = $input.first().json;\nconst audioData = webhookData.body || webhookData;\n\n// --- Validacao de campos obrigatorios ---\nif (!audioData.sensor_id) {\n  throw new Error('Campo obrigatorio ausente: sensor_id');\n}\nif (audioData.laeq === undefined || audioData.laeq === null) {\n  throw new Error('Campo obrigatorio ausente: laeq (nivel equivalente ponderado A)');\n}\n\n// --- Validacao de campos numericos (se presentes) ---\nconst numericFields = [\n  'laeq','lceq','lzeq','lcpeak','lafmax','lafmin',\n  'lasmax','lasmin','laimax','laimin','lait','laf5t',\n  'ki','kurtosis','c_minus_a'\n];\n\nconst invalidFields = numericFields.filter(f => {\n  const v = audioData[f];\n  return v !== undefined && v !== null && isNaN(parseFloat(v));\n});\n\nif (invalidFields.length > 0) {\n  throw new Error('Valores invalidos para: ' + invalidFields.join(', '));\n}\n\n// --- Validacao de risk_level (taxonomia do app: safe/caution/action/danger) ---\n// NAO confundir com a taxonomia low/moderate/high/critical usada no AirFlow —\n// sao vocabularios diferentes por design (ver inconsistencias_e_correcoes.md,\n// item 1). O ramo de coexposicao normaliza os dois para HQ numerico.\nconst validRiskLevels = ['safe','caution','action','danger'];\nif (audioData.risk_level && !validRiskLevels.includes(audioData.risk_level)) {\n  throw new Error('risk_level invalido: ' + audioData.risk_level + '. Use: safe, caution, action, danger');\n}\n\nconst pf = (v) => (v !== undefined && v !== null && !isNaN(parseFloat(v))) ? parseFloat(v) : null;\n\n// zone_id: preenchido pelo Mobile Hub via beacon BLE quando disponivel.\n// Enquanto isso nao estiver ligado, degrada para zone_id = sensor_id\n// (1 sensor = 1 zona) para que o JOIN de coexposicao nunca quebre.\nconst zoneId = audioData.zone_id || audioData.sensor_id;\n\nreturn {\n  json: {\n    timestamp: audioData.timestamp ? new Date(audioData.timestamp).toISOString() : new Date().toISOString(),\n\n    sensor_id: String(audioData.sensor_id),\n    zone_id: String(zoneId),\n    tipo: audioData.tipo || 'medicao_desconhecida',\n\n    // Metricas acusticas\n    laeq: pf(audioData.laeq),\n    lceq: pf(audioData.lceq),\n    lzeq: pf(audioData.lzeq),\n    lcpeak: pf(audioData.lcpeak),\n    lafmax: pf(audioData.lafmax),\n    lafmin: pf(audioData.lafmin),\n    lasmax: pf(audioData.lasmax),\n    lasmin: pf(audioData.lasmin),\n    laimax: pf(audioData.laimax),\n    laimin: pf(audioData.laimin),\n    lait: pf(audioData.lait),\n    laf5t: pf(audioData.laf5t),\n    ki: pf(audioData.ki),\n    kurtosis: pf(audioData.kurtosis),\n    kurtosis_available: audioData.kurtosis_available === true,\n    c_minus_a: pf(audioData.c_minus_a),\n\n    // Curvas de ruido (texto)\n    nc: audioData.nc || null,\n    nr: audioData.nr || null,\n\n    // Dados estruturados (JSON)\n    octave_bands: audioData.octave_bands ? JSON.stringify(audioData.octave_bands) : null,\n    percentiles: audioData.percentiles ? JSON.stringify(audioData.percentiles) : null,\n\n    duration_seconds: pf(audioData.duration_seconds),\n    risk_level: audioData.risk_level || null,\n\n    validation_status: 'valid',\n    processed_at: new Date().toISOString()\n  }\n};"
+      },
+      "id": "9efcc8ee-f843-43b0-891b-58204b6f1b8d",
+      "name": "Validate Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "audio_sensor_data",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "sensor_id",
+              "fieldValue": "={{ $json.sensor_id }}"
+            },
+            {
+              "fieldId": "zone_id",
+              "fieldValue": "={{ $json.zone_id }}"
+            },
+            {
+              "fieldId": "timestamp",
+              "fieldValue": "={{ $json.timestamp }}"
+            },
+            {
+              "fieldId": "tipo",
+              "fieldValue": "={{ $json.tipo }}"
+            },
+            {
+              "fieldId": "laeq",
+              "fieldValue": "={{ $json.laeq }}"
+            },
+            {
+              "fieldId": "lceq",
+              "fieldValue": "={{ $json.lceq }}"
+            },
+            {
+              "fieldId": "lzeq",
+              "fieldValue": "={{ $json.lzeq }}"
+            },
+            {
+              "fieldId": "lcpeak",
+              "fieldValue": "={{ $json.lcpeak }}"
+            },
+            {
+              "fieldId": "lafmax",
+              "fieldValue": "={{ $json.lafmax }}"
+            },
+            {
+              "fieldId": "lafmin",
+              "fieldValue": "={{ $json.lafmin }}"
+            },
+            {
+              "fieldId": "lasmax",
+              "fieldValue": "={{ $json.lasmax }}"
+            },
+            {
+              "fieldId": "lasmin",
+              "fieldValue": "={{ $json.lasmin }}"
+            },
+            {
+              "fieldId": "laimax",
+              "fieldValue": "={{ $json.laimax }}"
+            },
+            {
+              "fieldId": "laimin",
+              "fieldValue": "={{ $json.laimin }}"
+            },
+            {
+              "fieldId": "lait",
+              "fieldValue": "={{ $json.lait }}"
+            },
+            {
+              "fieldId": "laf5t",
+              "fieldValue": "={{ $json.laf5t }}"
+            },
+            {
+              "fieldId": "ki",
+              "fieldValue": "={{ $json.ki }}"
+            },
+            {
+              "fieldId": "kurtosis",
+              "fieldValue": "={{ $json.kurtosis }}"
+            },
+            {
+              "fieldId": "kurtosis_available",
+              "fieldValue": "={{ $json.kurtosis_available }}"
+            },
+            {
+              "fieldId": "c_minus_a",
+              "fieldValue": "={{ $json.c_minus_a }}"
+            },
+            {
+              "fieldId": "nc",
+              "fieldValue": "={{ $json.nc }}"
+            },
+            {
+              "fieldId": "nr",
+              "fieldValue": "={{ $json.nr }}"
+            },
+            {
+              "fieldId": "octave_bands",
+              "fieldValue": "={{ $json.octave_bands }}"
+            },
+            {
+              "fieldId": "percentiles",
+              "fieldValue": "={{ $json.percentiles }}"
+            },
+            {
+              "fieldId": "duration_seconds",
+              "fieldValue": "={{ $json.duration_seconds }}"
+            },
+            {
+              "fieldId": "risk_level",
+              "fieldValue": "={{ $json.risk_level }}"
+            },
+            {
+              "fieldId": "validation_status",
+              "fieldValue": "={{ $json.validation_status }}"
+            },
+            {
+              "fieldId": "processed_at",
+              "fieldValue": "={{ $json.processed_at }}"
+            },
+            {
+              "fieldId": "created_at",
+              "fieldValue": "={{ $json.timestamp }}"
+            }
+          ]
+        }
+      },
+      "id": "6cb37904-a332-4cd4-ad79-26af5cc40af3",
+      "name": "Save Data",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        768,
+        400
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "HbjpYxQS9zxsj0hx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "vector_base_air",
+        "toolDescription": "Busca na base vetorial documentos cientificos sobre ruido ocupacional, PAIR e coexposicao (base do sonometro).",
+        "tableName": "audio_documents",
+        "options": {}
+      },
+      "id": "a9e0e5f7-1824-4117-b9fe-2d8c4bd75b0e",
+      "name": "vector_base_(Coexp)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        2016
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Ne0Q7mxrblVqIEQs",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger Som (5min)": {
+      "main": [
+        [
+          {
+            "node": "Postgres AVG Som 5min",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres AVG Som 5min": {
+      "main": [
+        [
+          {
+            "node": "AI_AGENT_AUDIO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "noise_thresholds": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI_AGENT_AUDIO",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 3.6 Flash (Threshold)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI_AGENT_AUDIO",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI_AGENT_AUDIO": {
+      "main": [
+        [
+          {
+            "node": "Process Audio Analysis 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Audio Analysis 1": {
+      "main": [
+        [
+          {
+            "node": "If Threshold Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Threshold Found": {
+      "main": [
+        [
+          {
+            "node": "AI Agent Audio (Saude Ocupacional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "noise_disease_mappings": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Audio (Saude Ocupacional)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "vector_base_audio": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Audio (Saude Ocupacional)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini (Saude Som)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "vector_base_audio",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 3.6 Flash (Saude Som)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Audio (Saude Ocupacional)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent Audio (Saude Ocupacional)": {
+      "main": [
+        [
+          {
+            "node": "Process Audio Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Audio Analysis": {
+      "main": [
+        [
+          {
+            "node": "If Audio Alert Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Audio Alert Exists": {
+      "main": [
+        [
+          {
+            "node": "Save Audio Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop — Sem Alertas Acusticos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Audio Alert": {
+      "main": [
+        [
+          {
+            "node": "Edit Audio Fields (Kafka Payload)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Audio Fields (Kafka Payload)": {
+      "main": [
+        [
+          {
+            "node": "Process Audio Analysis 4 (Kafka)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Audio Analysis 4 (Kafka)": {
+      "main": [
+        [
+          {
+            "node": "Kafka (Som)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger Coexposição (5min)": {
+      "main": [
+        [
+          {
+            "node": "Postgres AVG Ar 5min (Coexp)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres AVG Ar 5min (Coexp)": {
+      "main": [
+        [
+          {
+            "node": "Postgres AVG Som 5min (Coexp)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres AVG Som 5min (Coexp)": {
+      "main": [
+        [
+          {
+            "node": "Calcular HI de Coexposição",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular HI de Coexposição": {
+      "main": [
+        [
+          {
+            "node": "Algum Predicado Disparou?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Algum Predicado Disparou?": {
+      "main": [
+        [
+          {
+            "node": "AI Agent Coexposição",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop — Sem Coexposição",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 3.6 Flash (Coexposição)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Coexposição",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "coexposure_disease_mappings": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Coexposição",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "vector_base (Coexp)": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Coexposição",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini (Coexp Som)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "vector_base_(Coexp)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent Coexposição": {
+      "main": [
+        [
+          {
+            "node": "Process Coexposição Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Coexposição Analysis": {
+      "main": [
+        [
+          {
+            "node": "If Coexposição Alert Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Coexposição Alert Exists": {
+      "main": [
+        [
+          {
+            "node": "Save Coexposição Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save Coexposição Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Coexposição Notification": {
+      "main": [
+        [
+          {
+            "node": "Prepare Kafka Payload (Coexp)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Kafka Payload (Coexp)": {
+      "main": [
+        [
+          {
+            "node": "Kafka (Coexposição)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Form — Upload PDF Acústica": {
+      "main": [
+        [
+          {
+            "node": "PGVector Insert (audio_documents)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF Loader Audio": {
+      "ai_document": [
+        [
+          {
+            "node": "PGVector Insert (audio_documents)",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Splitter Audio": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "PDF Loader Audio",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "PGVector Insert (audio_documents)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini (Coexp Ar)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "vector_base (Coexp)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger Ar (5min)": {
+      "main": [
+        [
+          {
+            "node": "Postgres AVG Ar 5min",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres AVG Ar 5min": {
+      "main": [
+        [
+          {
+            "node": "AI_AGENT_AR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pollutant_thresholds": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI_AGENT_AR",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 3.6 Flash (Threshold Ar)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI_AGENT_AR",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI_AGENT_AR": {
+      "main": [
+        [
+          {
+            "node": "Process Air Analysis 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Air Analysis 1": {
+      "main": [
+        [
+          {
+            "node": "If Threshold Found (Ar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Threshold Found (Ar)": {
+      "main": [
+        [
+          {
+            "node": "AI Agent Ar (Saude Ocupacional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pollutant_disease_mappings": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Ar (Saude Ocupacional)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "vector_base_ar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Ar (Saude Ocupacional)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini (Saude Ar)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "vector_base_ar",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 3.6 Flash (Saude Ar)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Ar (Saude Ocupacional)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent Ar (Saude Ocupacional)": {
+      "main": [
+        [
+          {
+            "node": "Process Air Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Air Analysis": {
+      "main": [
+        [
+          {
+            "node": "If Air Alert Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Air Alert Exists": {
+      "main": [
+        [
+          {
+            "node": "Save Air Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop — Sem Alertas de Ar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Air Alert": {
+      "main": [
+        [
+          {
+            "node": "Edit Air Fields (Kafka Payload)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Air Fields (Kafka Payload)": {
+      "main": [
+        [
+          {
+            "node": "Process Air Analysis 4 (Kafka)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Air Analysis 4 (Kafka)": {
+      "main": [
+        [
+          {
+            "node": "Kafka (Ar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Data": {
+      "main": [
+        [
+          {
+            "node": "Save Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Data": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "vector_base_(Coexp)": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Coexposição",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "9b2281c2-b83b-4136-9aec-0696d1fc717d",
+  "meta": {
+    "instanceId": "af8495165c1427a4762bb4b6de1cc023d18b3c4f1df43d19b012beb999f49cea"
+  },
+  "nodeGroups": [],
+  "id": "YVOUb8UUdQItl0LY",
+  "tags": []
+}

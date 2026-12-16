@@ -1,0 +1,10 @@
+# secrets
+DEEPSEEK_API.md
+# cloned repos, they keep their own git
+INSPIRE/
+Teste-de-Escalonamento/
+# run output and generated files
+factory/out/
+factory/n8n/
+# findings about the original workflow, kept local
+factory/WORKFLOW_FINDINGS.md
