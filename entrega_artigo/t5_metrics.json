@@ -1,0 +1,77 @@
+{
+ "run_start": "2026-12-17T17:51:50+00:00",
+ "phase_s": 600,
+ "window_s": 300,
+ "schedule_interval_s": 300,
+ "delivery_latency_s": {
+  "all": {
+   "n": 6,
+   "median": 8.953,
+   "p95": 17.096,
+   "min": 3.044,
+   "max": 17.096
+  },
+  "noise": {
+   "n": 1,
+   "median": 8.377,
+   "p95": 8.377,
+   "min": 8.377,
+   "max": 8.377
+  },
+  "air": {
+   "n": 3,
+   "median": 8.469,
+   "p95": 9.436,
+   "min": 3.044,
+   "max": 9.436
+  },
+  "co_exposure": {
+   "n": 2,
+   "median": 16.288,
+   "p95": 17.096,
+   "min": 15.48,
+   "max": 17.096
+  }
+ },
+ "detection_latency_s_from_phase_start": {
+  "1": 410.4,
+  "2": 412.0,
+  "3": 105.2
+ },
+ "ingest_executions_kafka": 478,
+ "paths": {
+  "noise": {
+   "cycles": 10,
+   "cycles_with_llm": 10,
+   "llm_calls": 23,
+   "agent_runs": 11,
+   "prompt_tokens": 42622,
+   "completion_tokens": 3172,
+   "stopped_no_predicate": 0,
+   "alerts_received": 1,
+   "tokens_per_alert": 45794
+  },
+  "air": {
+   "cycles": 10,
+   "cycles_with_llm": 10,
+   "llm_calls": 26,
+   "agent_runs": 13,
+   "prompt_tokens": 104320,
+   "completion_tokens": 6018,
+   "stopped_no_predicate": 0,
+   "alerts_received": 3,
+   "tokens_per_alert": 36779
+  },
+  "co_exposure": {
+   "cycles": 10,
+   "cycles_with_llm": 2,
+   "llm_calls": 6,
+   "agent_runs": 2,
+   "prompt_tokens": 41671,
+   "completion_tokens": 3814,
+   "stopped_no_predicate": 8,
+   "alerts_received": 2,
+   "tokens_per_alert": 22742
+  }
+ }
+}

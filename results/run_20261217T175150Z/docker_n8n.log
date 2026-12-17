@@ -1,0 +1,11 @@
+2026-12-17T17:51:51.670478362Z Version: 3.6.4
+2026-12-17T17:51:51.671027844Z Building workflow dependency index...
+2026-12-17T17:51:51.705616046Z Finished building workflow dependency index. Processed 0 draft workflows, 1 published workflows, 0 unpublished workflows.
+2026-12-17T17:51:51.731260573Z Scheduler started
+2026-12-17T17:51:51.743054854Z 
+2026-12-17T17:51:51.743069792Z Editor is now accessible via:
+2026-12-17T17:51:51.743072287Z http://localhost:5678
+2026-12-17T17:51:52.155019654Z (node:7) TimeoutNegativeWarning: -1797529912155 is a negative number.
+2026-12-17T17:51:52.155042317Z Timeout duration was set to 1.
+2026-12-17T17:51:52.155045153Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-17T18:08:40.331245929Z {"level":"WARN","timestamp":"2026-12-17T18:08:40.330Z","logger":"kafkajs","message":"KafkaJS v2.0.0 switched default partitioner. To retain the same partitioning behavior as in previous versions, create the producer with the option \"createPartitioner: Partitioners.LegacyPartitioner\". See the migration guide at https://kafka.js.org/docs/migration-guide-v2.0.0#producer-new-default-partitioner for details. Silence this warning by setting the environment variable \"KAFKAJS_NO_PARTITIONER_WARNING=1\""}

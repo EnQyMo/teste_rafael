@@ -10,3 +10,5 @@ factory/out/
 factory/n8n/
 # findings about the original workflow, kept local
 factory/WORKFLOW_FINDINGS.md
+# python bytecode
+__pycache__/

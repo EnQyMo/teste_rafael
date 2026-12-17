@@ -1,0 +1,5 @@
+phase,windows,single_threshold_alarm,single_threshold_alarm_laeq80,hi_trigger,hi_rows_window_crosses_boundary,only_by_coexposure,alerts_received_by_esp_b
+0 baseline,2,no,no,no,0,no,none
+1 ototoxic,2,no,no,yes (hi_auditivo_coexposicao; HI 1.34),0,yes,co_exposure×1
+2 heat+noise,2,no,yes,"yes (calor_ruido_sinergia,atencao_nho01_abaixo_nr15; HI 1.37)",0,yes,"air*×1, co_exposure×1, noise×1"
+3 air spike,2,"yes (CO2, PM10, PM2.5)",yes,no,0,no,"air×1, air*×1"

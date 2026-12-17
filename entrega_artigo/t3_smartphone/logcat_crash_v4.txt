@@ -1,0 +1,23 @@
+# adb logcat -v threadtime, Samsung Galaxy A06 (Android 16, SDK 36), apks/v4-app-release.apk
+# only lines of the app process (PID 21144) and the system lines naming it; tapped 'Start Mobile Hub'
+12-17 15:38:36.949  4787  4928 I ActivityManager: Start proc 21144:com.example.plugin_example/u0a308 for activelaunch {com.example.plugin_example/com.example.plugin_example.MainActivity}
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: FATAL EXCEPTION: main
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: Process: com.example.plugin_example, PID: 21144
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: java.lang.NoClassDefFoundError: org.apache.commons.logging.LogFactory
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at ga.b.a(SourceFile:1)
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at ga.b.<clinit>(SourceFile:7)
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at l2.c.<clinit>(SourceFile:1)
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at e1.d.b(SourceFile:248)
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at x0.c.g(SourceFile:23)
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at v4.b.run(SourceFile:136)
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:995)
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:103)
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:273)
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:363)
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:10060)
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:632)
+12-17 15:38:50.295 21144 21144 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:975)
+12-17 15:38:50.300  4787  5847 W ActivityTaskManager:   Force finishing activity com.example.plugin_example/.MainActivity
+12-17 15:38:50.323  4787  5847 W ActivityTaskManager:   Force finishing activity com.example.plugin_example/.MainActivity
+12-17 15:38:50.520  4546  4546 I Zygote  : Process 21144 exited due to signal 9 (Killed)

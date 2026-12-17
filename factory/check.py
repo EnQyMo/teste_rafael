@@ -35,7 +35,7 @@ def stamp_ok(received_at, alert):
         t = dt.datetime.fromisoformat(str(alert.get("timestamp")).replace("Z", "+00:00"))
     except ValueError:
         return False
-    if t.tzinfo is None:
+    if t.utcoffset() != dt.timedelta(0):  # missing zone or not UTC (n8n runs with GENERIC_TIMEZONE=UTC)
         return False
     return dt.timedelta(0) <= received_at - t <= dt.timedelta(minutes=15)
 
