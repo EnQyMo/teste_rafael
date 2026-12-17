@@ -1,8 +1,10 @@
 # secrets
 DEEPSEEK_API.md
+PARA_LUCAS_testes_artigo.md
 # cloned repos, they keep their own git
 INSPIRE/
 Teste-de-Escalonamento/
+MHub-package/
 # run output and generated files
 factory/out/
 factory/n8n/
