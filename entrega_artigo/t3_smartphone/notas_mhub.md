@@ -66,3 +66,7 @@ log4j, Avalon, LogKit, StringTemplate, Jackson JSR-310). No Dart or Kotlin code 
 Build: Flutter **3.29.2** (the revision in `example/.metadata`; newer Flutter needs AGP ≥ 8.5.2, the repo pins 8.2.1),
 JDK 17, Android SDK platform 33, NDK 27.0.12077973; `flutter build apk --release` in `example/`. The APK is signed
 with the builder's debug key: uninstall the v4 app before installing it.
+
+APK used in T3/T4: `apks/fix-mobilehub-ip-settings-app-release.apk` on the same branch (commit `5e870f4`),
+sha256 `2049597f40bd6430081e1a07917b51f5957f0060d9e72ae4b40cf6be5b168d9a`; checked identical to the APK pulled
+back from the phone with `adb pull`.
