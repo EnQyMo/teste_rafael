@@ -1,0 +1,6 @@
+# Mounted over Teste-de-Escalonamento/group-definer/data/beacons.json (that repo stays untouched):
+# the same beacons plus one per extra zone up to 1030, for the scale runs (scale.sh).
+services:
+  group-definer:
+    volumes:
+      - ${FACTORY_DIR:?}/beacons.json:/app/data/beacons.json

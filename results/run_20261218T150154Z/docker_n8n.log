@@ -1,0 +1,16 @@
+2026-12-18T15:01:55.301278801Z Registered runner "JS Task Runner" (Jw0Vz3NlSTh3Hhqo3hIYq) 
+2026-12-18T15:01:55.314115551Z Instance registered
+2026-12-18T15:01:55.314373415Z Cluster aligned on version 3.6.4
+2026-12-18T15:01:55.316817970Z Discovered 4 cluster checks
+2026-12-18T15:01:55.517838046Z Sandbox: enabled=false provider=n8n-sandbox (from env)
+2026-12-18T15:01:56.420936875Z Version: 3.6.4
+2026-12-18T15:01:56.421395332Z Building workflow dependency index...
+2026-12-18T15:01:56.456212791Z Finished building workflow dependency index. Processed 0 draft workflows, 1 published workflows, 0 unpublished workflows.
+2026-12-18T15:01:56.478742089Z Scheduler started
+2026-12-18T15:01:56.489922401Z 
+2026-12-18T15:01:56.489937029Z Editor is now accessible via:
+2026-12-18T15:01:56.489941027Z http://localhost:5678
+2026-12-18T15:01:56.893099187Z (node:7) TimeoutNegativeWarning: -1797606116893 is a negative number.
+2026-12-18T15:01:56.893119245Z Timeout duration was set to 1.
+2026-12-18T15:01:56.893123283Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-18T15:05:37.392223715Z {"level":"WARN","timestamp":"2026-12-18T15:05:37.391Z","logger":"kafkajs","message":"KafkaJS v2.0.0 switched default partitioner. To retain the same partitioning behavior as in previous versions, create the producer with the option \"createPartitioner: Partitioners.LegacyPartitioner\". See the migration guide at https://kafka.js.org/docs/migration-guide-v2.0.0#producer-new-default-partitioner for details. Silence this warning by setting the environment variable \"KAFKAJS_NO_PARTITIONER_WARNING=1\""}

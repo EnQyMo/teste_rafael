@@ -1,0 +1,5 @@
+scale run
+ZONES=5 (10 sensors)
+WINDOW_MIN=1
+PHASE_S=120
+EVERY_S=10

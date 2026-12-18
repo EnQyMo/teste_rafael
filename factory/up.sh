@@ -23,7 +23,8 @@ docker compose -p contextnet -f "$TE/start-gw.yml" up -d
 # that session expires. Without Kafka the gateway accepts the ESPs but drops
 # every reading, so wait until the broker answers.
 wait_for "kafka" sh -c 'docker start kafka1 && docker exec kafka1 kafka-broker-api-versions --bootstrap-server kafka1:6110'
-docker compose -p contextnet -f "$TE/contextnet-stationary.yml" up -d --build group-definer
+FACTORY_DIR=$PWD docker compose -p contextnet -f "$TE/contextnet-stationary.yml" -f group-definer.override.yml \
+  up -d --build group-definer
 
 python3 build_workflow.py
 mkdir -p out

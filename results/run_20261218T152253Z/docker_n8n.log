@@ -1,0 +1,18 @@
+2026-12-18T15:22:54.326472571Z Registered runner "JS Task Runner" (vDTXt51oejksWnqinEyFK) 
+2026-12-18T15:22:54.339618115Z Instance registered
+2026-12-18T15:22:54.339877580Z Cluster aligned on version 3.6.4
+2026-12-18T15:22:54.342132244Z Discovered 4 cluster checks
+2026-12-18T15:22:54.551826856Z Sandbox: enabled=false provider=n8n-sandbox (from env)
+2026-12-18T15:22:55.508317359Z Version: 3.6.4
+2026-12-18T15:22:55.508882779Z Building workflow dependency index...
+2026-12-18T15:22:55.543772010Z Finished building workflow dependency index. Processed 0 draft workflows, 1 published workflows, 0 unpublished workflows.
+2026-12-18T15:22:55.567825997Z Scheduler started
+2026-12-18T15:22:55.580068597Z 
+2026-12-18T15:22:55.580083025Z Editor is now accessible via:
+2026-12-18T15:22:55.580086091Z http://localhost:5678
+2026-12-18T15:22:55.982370584Z (node:7) TimeoutNegativeWarning: -1797607375982 is a negative number.
+2026-12-18T15:22:55.982387967Z Timeout duration was set to 1.
+2026-12-18T15:22:55.982391103Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-18T15:27:33.186584259Z {"level":"WARN","timestamp":"2026-12-18T15:27:33.186Z","logger":"kafkajs","message":"KafkaJS v2.0.0 switched default partitioner. To retain the same partitioning behavior as in previous versions, create the producer with the option \"createPartitioner: Partitioners.LegacyPartitioner\". See the migration guide at https://kafka.js.org/docs/migration-guide-v2.0.0#producer-new-default-partitioner for details. Silence this warning by setting the environment variable \"KAFKAJS_NO_PARTITIONER_WARNING=1\""}
+2026-12-18T15:29:57.959581015Z {"level":"ERROR","timestamp":"2026-12-18T15:29:57.959Z","logger":"kafkajs","message":"[Connection] Connection timeout","broker":"kafka1:6110","clientId":"n8n-factory"}
+2026-12-18T15:29:57.959940151Z {"level":"ERROR","timestamp":"2026-12-18T15:29:57.959Z","logger":"kafkajs","message":"[BrokerPool] Failed to connect to seed broker, trying another broker from the list: Connection timeout","retryCount":0,"retryTime":347}

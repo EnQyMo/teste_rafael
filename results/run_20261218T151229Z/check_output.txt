@@ -1,0 +1,15 @@
+zone | alerts | flows | checks passed
+1001 | 8 | {'co_exposure': 4, 'noise': 2, 'air': 2} | 8/8
+1002 | 8 | {'co_exposure': 4, 'noise': 2, 'air': 2} | 8/8
+1003 | 8 | {'co_exposure': 4, 'noise': 2, 'air': 2} | 8/8
+1004 | 8 | {'co_exposure': 4, 'noise': 2, 'air': 2} | 7/8
+1005 | 8 | {'co_exposure': 4, 'noise': 2, 'air': 2} | 8/8
+alerts received in 5 zones: 40 {'co_exposure': 20, 'noise': 10, 'air': 10}
+PASS 0 baseline: no alert
+PASS 1 ototoxic: hi_auditivo_coexposicao
+PASS 2 heat+noise: calor_ruido_sinergia
+PASS 3 air spike: air alert on PM2.5/CO2
+PASS delivery: alerts stored in alert_notifications
+FAIL timestamps: every alert's timestamp is real (failed in 1004)
+PASS HI log: co-exposure rows have their HQ values
+PASS own zone only: no alert about another zone

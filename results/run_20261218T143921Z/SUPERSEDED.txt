@@ -1,0 +1,3 @@
+Superseded: run before the threshold-parse fix (WORKFLOW_FINDINGS.md #3).
+Kept as evidence: zones 1002 and 1003 got their co-exposure alerts, but no air or noise alert.
+Not part of the scale results.

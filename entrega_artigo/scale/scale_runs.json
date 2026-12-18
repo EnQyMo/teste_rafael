@@ -1,0 +1,474 @@
+[
+ {
+  "zones": 1,
+  "sensors": 2,
+  "run_start": "2026-12-18T15:01:54+00:00",
+  "phase_s": 120,
+  "window_s": 60,
+  "checks_passed": "8/8",
+  "readings_sent": 94,
+  "readings_stored": 94,
+  "readings_lost_pct": 0.0,
+  "alerts_received": 8,
+  "invalid_timestamps": 0,
+  "alerts_per_zone": 8.0,
+  "delivery_latency_s": {
+   "n": 8,
+   "median": 10.607,
+   "p95": 14.346,
+   "min": 6.502,
+   "max": 14.346
+  },
+  "detection": {
+   "1": {
+    "zones_detected": 1,
+    "median_s": 103.467
+   },
+   "2": {
+    "zones_detected": 1,
+    "median_s": 41.847
+   },
+   "3": {
+    "zones_detected": 1,
+    "median_s": 41.811
+   }
+  },
+  "ingest_execution_s": {
+   "n": 94,
+   "median": 0.032,
+   "p95": 0.058,
+   "min": 0.027,
+   "max": 0.955
+  },
+  "paths": {
+   "noise": {
+    "cycles": 10,
+    "llm_calls": 25,
+    "tokens": 53237,
+    "cycle_s": {
+     "n": 10,
+     "median": 4.451,
+     "p95": 14.311,
+     "min": 4.207,
+     "max": 14.311
+    },
+    "cycles_longer_than_interval": 0
+   },
+   "air": {
+    "cycles": 10,
+    "llm_calls": 26,
+    "tokens": 129774,
+    "cycle_s": {
+     "n": 10,
+     "median": 4.487,
+     "p95": 16.596,
+     "min": 4.231,
+     "max": 16.596
+    },
+    "cycles_longer_than_interval": 0
+   },
+   "co_exposure": {
+    "cycles": 10,
+    "llm_calls": 9,
+    "tokens": 59728,
+    "cycle_s": {
+     "n": 10,
+     "median": 0.065,
+     "p95": 14.382,
+     "min": 0.05,
+     "max": 14.382
+    },
+    "cycles_longer_than_interval": 0
+   }
+  },
+  "containers_peak": {
+   "group-definer": {
+    "cpu_pct": 0.39,
+    "mem_gib": 0.26
+   },
+   "n8n": {
+    "cpu_pct": 118.87,
+    "mem_gib": 0.73
+   },
+   "pgvector": {
+    "cpu_pct": 6.1,
+    "mem_gib": 0.04
+   },
+   "ollama": {
+    "cpu_pct": 0.0,
+    "mem_gib": 0.43
+   },
+   "kafka1": {
+    "cpu_pct": 0.91,
+    "mem_gib": 0.51
+   },
+   "zoo1": {
+    "cpu_pct": 0.05,
+    "mem_gib": 0.08
+   },
+   "gateway": {
+    "cpu_pct": 6.59,
+    "mem_gib": 0.3
+   }
+  },
+  "host_peak": {
+   "load1": 0.73,
+   "lua_cpu_pct": 0,
+   "mem_available_min_gib": 9.47
+  }
+ },
+ {
+  "zones": 3,
+  "sensors": 6,
+  "run_start": "2026-12-18T14:51:25+00:00",
+  "phase_s": 120,
+  "window_s": 60,
+  "checks_passed": "8/8",
+  "readings_sent": 282,
+  "readings_stored": 282,
+  "readings_lost_pct": 0.0,
+  "alerts_received": 24,
+  "invalid_timestamps": 0,
+  "alerts_per_zone": 8.0,
+  "delivery_latency_s": {
+   "n": 24,
+   "median": 17.155,
+   "p95": 34.108,
+   "min": 6.703,
+   "max": 40.001
+  },
+  "detection": {
+   "1": {
+    "zones_detected": 3,
+    "median_s": 91.139
+   },
+   "2": {
+    "zones_detected": 3,
+    "median_s": 92.205
+   },
+   "3": {
+    "zones_detected": 3,
+    "median_s": 96.077
+   }
+  },
+  "ingest_execution_s": {
+   "n": 282,
+   "median": 0.072,
+   "p95": 0.104,
+   "min": 0.057,
+   "max": 0.121
+  },
+  "paths": {
+   "noise": {
+    "cycles": 10,
+    "llm_calls": 38,
+    "tokens": 113526,
+    "cycle_s": {
+     "n": 10,
+     "median": 4.791,
+     "p95": 33.88,
+     "min": 1.909,
+     "max": 33.88
+    },
+    "cycles_longer_than_interval": 0
+   },
+   "air": {
+    "cycles": 10,
+    "llm_calls": 34,
+    "tokens": 236820,
+    "cycle_s": {
+     "n": 10,
+     "median": 4.838,
+     "p95": 37.989,
+     "min": 4.232,
+     "max": 37.989
+    },
+    "cycles_longer_than_interval": 0
+   },
+   "co_exposure": {
+    "cycles": 11,
+    "llm_calls": 36,
+    "tokens": 250210,
+    "cycle_s": {
+     "n": 11,
+     "median": 0.07,
+     "p95": 40.036,
+     "min": 0.054,
+     "max": 40.036
+    },
+    "cycles_longer_than_interval": 0
+   }
+  },
+  "containers_peak": {
+   "group-definer": {
+    "cpu_pct": 0.19,
+    "mem_gib": 0.24
+   },
+   "n8n": {
+    "cpu_pct": 105.77,
+    "mem_gib": 0.76
+   },
+   "pgvector": {
+    "cpu_pct": 7.38,
+    "mem_gib": 0.05
+   },
+   "ollama": {
+    "cpu_pct": 0.0,
+    "mem_gib": 0.43
+   },
+   "kafka1": {
+    "cpu_pct": 3.87,
+    "mem_gib": 0.5
+   },
+   "zoo1": {
+    "cpu_pct": 0.05,
+    "mem_gib": 0.08
+   },
+   "gateway": {
+    "cpu_pct": 3.09,
+    "mem_gib": 0.29
+   }
+  },
+  "host_peak": {
+   "load1": 0.6,
+   "lua_cpu_pct": 0,
+   "mem_available_min_gib": 9.39
+  }
+ },
+ {
+  "zones": 5,
+  "sensors": 10,
+  "run_start": "2026-12-18T15:12:29+00:00",
+  "phase_s": 120,
+  "window_s": 60,
+  "checks_passed": "7/8",
+  "readings_sent": 470,
+  "readings_stored": 470,
+  "readings_lost_pct": 0.0,
+  "alerts_received": 40,
+  "invalid_timestamps": 1,
+  "alerts_per_zone": 8.0,
+  "delivery_latency_s": {
+   "n": 39,
+   "median": 22.08,
+   "p95": 49.84,
+   "min": 5.675,
+   "max": 62.984
+  },
+  "detection": {
+   "1": {
+    "zones_detected": 5,
+    "median_s": 105.296
+   },
+   "2": {
+    "zones_detected": 5,
+    "median_s": 117.064
+   },
+   "3": {
+    "zones_detected": 5,
+    "median_s": 96.791
+   }
+  },
+  "ingest_execution_s": {
+   "n": 470,
+   "median": 0.112,
+   "p95": 0.151,
+   "min": 0.058,
+   "max": 0.175
+  },
+  "paths": {
+   "noise": {
+    "cycles": 11,
+    "llm_calls": 51,
+    "tokens": 162024,
+    "cycle_s": {
+     "n": 11,
+     "median": 4.806,
+     "p95": 47.077,
+     "min": 4.281,
+     "max": 47.077
+    },
+    "cycles_longer_than_interval": 0
+   },
+   "air": {
+    "cycles": 11,
+    "llm_calls": 44,
+    "tokens": 357779,
+    "cycle_s": {
+     "n": 11,
+     "median": 4.675,
+     "p95": 42.676,
+     "min": 4.326,
+     "max": 42.676
+    },
+    "cycles_longer_than_interval": 0
+   },
+   "co_exposure": {
+    "cycles": 11,
+    "llm_calls": 59,
+    "tokens": 509972,
+    "cycle_s": {
+     "n": 11,
+     "median": 0.08,
+     "p95": 63.055,
+     "min": 0.051,
+     "max": 63.055
+    },
+    "cycles_longer_than_interval": 1
+   }
+  },
+  "containers_peak": {
+   "group-definer": {
+    "cpu_pct": 4.1,
+    "mem_gib": 0.28
+   },
+   "n8n": {
+    "cpu_pct": 118.67,
+    "mem_gib": 0.77
+   },
+   "pgvector": {
+    "cpu_pct": 8.51,
+    "mem_gib": 0.05
+   },
+   "ollama": {
+    "cpu_pct": 96.57,
+    "mem_gib": 0.43
+   },
+   "kafka1": {
+    "cpu_pct": 0.9,
+    "mem_gib": 0.59
+   },
+   "zoo1": {
+    "cpu_pct": 0.15,
+    "mem_gib": 0.08
+   },
+   "gateway": {
+    "cpu_pct": 4.55,
+    "mem_gib": 0.3
+   }
+  },
+  "host_peak": {
+   "load1": 1.45,
+   "lua_cpu_pct": 0,
+   "mem_available_min_gib": 8.73
+  }
+ },
+ {
+  "zones": 10,
+  "sensors": 20,
+  "run_start": "2026-12-18T15:22:53+00:00",
+  "phase_s": 120,
+  "window_s": 60,
+  "checks_passed": "8/8",
+  "readings_sent": 940,
+  "readings_stored": 940,
+  "readings_lost_pct": 0.0,
+  "alerts_received": 76,
+  "invalid_timestamps": 0,
+  "alerts_per_zone": 7.6,
+  "delivery_latency_s": {
+   "n": 76,
+   "median": 35.061,
+   "p95": 81.612,
+   "min": 2.621,
+   "max": 113.502
+  },
+  "detection": {
+   "1": {
+    "zones_detected": 10,
+    "median_s": 160.213
+   },
+   "2": {
+    "zones_detected": 10,
+    "median_s": 176.572
+   },
+   "3": {
+    "zones_detected": 10,
+    "median_s": 48.712
+   }
+  },
+  "ingest_execution_s": {
+   "n": 940,
+   "median": 0.213,
+   "p95": 0.27,
+   "min": 0.065,
+   "max": 0.339
+  },
+  "paths": {
+   "noise": {
+    "cycles": 9,
+    "llm_calls": 67,
+    "tokens": 239279,
+    "cycle_s": {
+     "n": 9,
+     "median": 4.542,
+     "p95": 71.365,
+     "min": 4.271,
+     "max": 71.365
+    },
+    "cycles_longer_than_interval": 2
+   },
+   "air": {
+    "cycles": 9,
+    "llm_calls": 83,
+    "tokens": 769646,
+    "cycle_s": {
+     "n": 9,
+     "median": 4.662,
+     "p95": 84.904,
+     "min": 4.402,
+     "max": 84.904
+    },
+    "cycles_longer_than_interval": 2
+   },
+   "co_exposure": {
+    "cycles": 9,
+    "llm_calls": 85,
+    "tokens": 614643,
+    "cycle_s": {
+     "n": 9,
+     "median": 0.072,
+     "p95": 113.578,
+     "min": 0.042,
+     "max": 113.578
+    },
+    "cycles_longer_than_interval": 3
+   }
+  },
+  "containers_peak": {
+   "group-definer": {
+    "cpu_pct": 0.23,
+    "mem_gib": 0.32
+   },
+   "n8n": {
+    "cpu_pct": 128.95,
+    "mem_gib": 0.75
+   },
+   "pgvector": {
+    "cpu_pct": 7.39,
+    "mem_gib": 0.06
+   },
+   "ollama": {
+    "cpu_pct": 202.81,
+    "mem_gib": 0.43
+   },
+   "kafka1": {
+    "cpu_pct": 0.81,
+    "mem_gib": 0.68
+   },
+   "zoo1": {
+    "cpu_pct": 0.05,
+    "mem_gib": 0.08
+   },
+   "gateway": {
+    "cpu_pct": 1.35,
+    "mem_gib": 0.3
+   }
+  },
+  "host_peak": {
+   "load1": 1.41,
+   "lua_cpu_pct": 0,
+   "mem_available_min_gib": 8.52
+  }
+ }
+]

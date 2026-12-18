@@ -1,0 +1,68 @@
+time="2026-12-18T12:22:30-03:00" level=warning msg="Found orphan containers (group-definer) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container kafka1 Running 
+ Container gateway Running 
+ Container zoo1 Running 
+time="2026-12-18T12:22:31-03:00" level=warning msg="buildx Docker CLI plugin not found: falling back to the classic builder. BuildKit-only build features (multi-arch, secrets, ssh, additional contexts, ...) will not be available"
+ Image contextnet-group-definer Building 
+ Image contextnet-group-definer Building 
+Sending build context to Docker daemon  525.8kBSending build context to Docker daemon  15.66MB
+Step 1/5 : FROM eclipse-temurin:11-jre-jammy
+ ---> 2e02672c6ef6
+Step 2/5 : WORKDIR /app
+ ---> Using cache
+ ---> 74f93ee5ebf5
+Step 3/5 : COPY target/group-definer.jar .
+ ---> Using cache
+ ---> 93da670c1eb9
+Step 4/5 : CMD ["java", "-jar", "group-definer.jar"]
+ ---> Using cache
+ ---> 779bf2246625
+Step 5/5 : LABEL com.docker.compose.image.builder=classic
+ ---> Using cache
+ ---> 6f3969aa9f32
+Successfully built 6f3969aa9f32
+Successfully tagged contextnet-group-definer:latest
+ Image contextnet-group-definer Built 
+ Image contextnet-group-definer Built 
+time="2026-12-18T12:22:31-03:00" level=warning msg="Found orphan containers (kafka1, zoo1, gateway) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container group-definer Running 
+wrote /home/euae/envqy/simular_ambiente/factory/n8n/workflow.json (75 nodes) and credentials.json
+ Container n8n Running 
+ Container pgvector Running 
+ Container ollama Running 
+ Container pgvector Waiting 
+ Container pgvector Healthy 
+[license SDK] Skipping renewal on init: renewOnInit is disabled in config
+[license SDK] Skipping renewal on init: license cert is not initialized
+Successfully imported 4 credentials.
+[license SDK] Skipping renewal on init: renewOnInit is disabled in config
+[license SDK] Skipping renewal on init: license cert is not initialized
+Importing 1 workflows...
+Deactivating workflow "INSPIRE Factory".
+Successfully imported 1 workflow.
+[license SDK] Skipping renewal on init: renewOnInit is disabled in config
+[license SDK] Skipping renewal on init: license cert is not initialized
+Publishing workflow with ID: factoryInspire01 (current version)
+A running n8n applies this change shortly. If n8n is stopped, it applies the change when it starts.
+factory up: n8n at http://127.0.0.1:5678
+20 sensors in 10 zones running since 2026-12-18T15:22:53Z (logs: out/esp-{air,audio}-<zone>.log)
+zone | alerts | flows | checks passed
+1001 | 8 | {'co_exposure': 3, 'noise': 2, 'air': 3} | 8/8
+1002 | 8 | {'co_exposure': 3, 'noise': 2, 'air': 3} | 8/8
+1003 | 8 | {'co_exposure': 3, 'noise': 2, 'air': 3} | 8/8
+1004 | 6 | {'co_exposure': 2, 'noise': 1, 'air': 3} | 8/8
+1005 | 8 | {'co_exposure': 3, 'noise': 2, 'air': 3} | 8/8
+1006 | 8 | {'co_exposure': 3, 'noise': 2, 'air': 3} | 8/8
+1007 | 6 | {'co_exposure': 2, 'noise': 1, 'air': 3} | 8/8
+1008 | 8 | {'co_exposure': 3, 'noise': 2, 'air': 3} | 8/8
+1009 | 8 | {'co_exposure': 3, 'noise': 2, 'air': 3} | 8/8
+1010 | 8 | {'co_exposure': 3, 'noise': 2, 'air': 3} | 8/8
+alerts received in 10 zones: 76 {'co_exposure': 28, 'noise': 18, 'air': 30}
+PASS 0 baseline: no alert
+PASS 1 ototoxic: hi_auditivo_coexposicao
+PASS 2 heat+noise: calor_ruido_sinergia
+PASS 3 air spike: air alert on PM2.5/CO2
+PASS delivery: alerts stored in alert_notifications
+PASS timestamps: every alert's timestamp is real
+PASS HI log: co-exposure rows have their HQ values
+PASS own zone only: no alert about another zone

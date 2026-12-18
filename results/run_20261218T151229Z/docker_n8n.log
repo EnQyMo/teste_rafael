@@ -1,0 +1,15 @@
+2026-12-18T15:12:30.868782610Z Version: 3.6.4
+2026-12-18T15:12:30.869290391Z Building workflow dependency index...
+2026-12-18T15:12:30.907852071Z Finished building workflow dependency index. Processed 0 draft workflows, 1 published workflows, 0 unpublished workflows.
+2026-12-18T15:12:30.931708127Z Scheduler started
+2026-12-18T15:12:30.944076142Z 
+2026-12-18T15:12:30.944093635Z Editor is now accessible via:
+2026-12-18T15:12:30.944097663Z http://localhost:5678
+2026-12-18T15:12:31.353005607Z (node:7) TimeoutNegativeWarning: -1797606751353 is a negative number.
+2026-12-18T15:12:31.353021327Z Timeout duration was set to 1.
+2026-12-18T15:12:31.353025365Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-18T15:16:14.265940009Z {"level":"WARN","timestamp":"2026-12-18T15:16:14.265Z","logger":"kafkajs","message":"KafkaJS v2.0.0 switched default partitioner. To retain the same partitioning behavior as in previous versions, create the producer with the option \"createPartitioner: Partitioners.LegacyPartitioner\". See the migration guide at https://kafka.js.org/docs/migration-guide-v2.0.0#producer-new-default-partitioner for details. Silence this warning by setting the environment variable \"KAFKAJS_NO_PARTITIONER_WARNING=1\""}
+2026-12-18T15:18:24.224956846Z {"level":"ERROR","timestamp":"2026-12-18T15:18:24.224Z","logger":"kafkajs","message":"[Connection] Connection timeout","broker":"kafka1:6110","clientId":"n8n-factory"}
+2026-12-18T15:18:24.225469474Z {"level":"ERROR","timestamp":"2026-12-18T15:18:24.225Z","logger":"kafkajs","message":"[BrokerPool] Failed to connect to seed broker, trying another broker from the list: Connection timeout","retryCount":0,"retryTime":258}
+2026-12-18T15:18:25.484054878Z {"level":"ERROR","timestamp":"2026-12-18T15:18:25.483Z","logger":"kafkajs","message":"[Connection] Connection timeout","broker":"kafka1:6110","clientId":"n8n-factory"}
+2026-12-18T15:18:25.484077912Z {"level":"ERROR","timestamp":"2026-12-18T15:18:25.483Z","logger":"kafkajs","message":"[BrokerPool] Failed to connect to seed broker, trying another broker from the list: Connection timeout","retryCount":1,"retryTime":568}

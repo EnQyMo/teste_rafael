@@ -8,8 +8,8 @@ cd "$(dirname "$0")"
 START=$1
 DIR=../results/run_$(echo "$START" | tr -d ':-')
 mkdir -p "$DIR"
-cp out/demo-run.log out/esp-*.log out/alerts*.jsonl out/sent-*.jsonl "$DIR"/ 2>/dev/null || true
-sed -n '/alerts received by ESP-B/,$p' out/demo-run.log > "$DIR/check_output.txt"
+cp out/demo-run.log out/esp-*.log out/alerts*.jsonl out/sent-*.jsonl out/*_stats.jsonl "$DIR"/ 2>/dev/null || true
+sed -n '/^alerts received\|^zone | alerts/,$p' out/demo-run.log > "$DIR/check_output.txt"
 # A full read (and --since, or --tail larger than the log) stops at a log line truncated by a
 # power cut; --tail 20000 reads from the end. Keep lines from START on (ISO, sorts as text) and
 # check that the read reached back before START, so nothing of this run is missing.

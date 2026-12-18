@@ -1,0 +1,68 @@
+2026-12-18T14:39:28.584705308Z [pool-1-thread-28] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:39:39.588310092Z [pool-1-thread-42] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:39:50.591574566Z [pool-1-thread-55] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:40:01.594833349Z [pool-1-thread-71] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:40:12.597812964Z [pool-1-thread-95] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:40:23.600784255Z [pool-1-thread-113] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:40:34.603690773Z [pool-1-thread-133] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:40:45.606349294Z [pool-1-thread-148] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:40:56.609094062Z [pool-1-thread-141] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:41:07.611812751Z [pool-1-thread-176] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:41:18.614745294Z [pool-1-thread-192] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:41:29.617458942Z [pool-1-thread-195] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:41:40.622009798Z [pool-1-thread-234] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:41:51.625146177Z [pool-1-thread-249] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:42:02.627793402Z [pool-1-thread-271] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:42:13.630562725Z [pool-1-thread-282] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:42:24.633016789Z [pool-1-thread-306] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:42:35.635810379Z [pool-1-thread-318] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:42:46.638254343Z [pool-1-thread-340] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:42:52.192724314Z [pool-1-thread-355] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:42:52.192953522Z [pool-1-thread-357] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:42:52.193137784Z [pool-1-thread-359] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:42:57.641101816Z [pool-1-thread-361] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:43:08.643643798Z [pool-1-thread-369] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:43:19.646726954Z [pool-1-thread-383] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:43:30.648868287Z [pool-1-thread-396] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:43:41.651731810Z [pool-1-thread-418] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:43:52.654357149Z [pool-1-thread-454] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:44:03.656612987Z [pool-1-thread-462] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:44:14.659207463Z [pool-1-thread-481] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:44:25.661755921Z [pool-1-thread-505] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:44:36.664790078Z [pool-1-thread-517] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:44:39.000024541Z [pool-1-thread-522] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:44:47.667212460Z [pool-1-thread-524] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:44:58.669430332Z [pool-1-thread-549] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:45:01.564341256Z [pool-1-thread-563] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:45:01.564588531Z [pool-1-thread-565] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:45:01.566566117Z [pool-1-thread-567] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:45:09.671496837Z [pool-1-thread-569] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:45:20.674155102Z [pool-1-thread-571] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:45:31.676502795Z [pool-1-thread-606] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:45:36.733381736Z [pool-1-thread-622] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:45:38.672733454Z [pool-1-thread-625] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:45:42.678470614Z [pool-1-thread-626] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:45:53.681208321Z [pool-1-thread-636] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:46:02.289245315Z [pool-1-thread-659] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:46:02.289419238Z [pool-1-thread-662] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:46:02.289682774Z [pool-1-thread-664] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:46:04.683351106Z [pool-1-thread-636] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:46:15.685725532Z [pool-1-thread-681] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:46:26.688352203Z [pool-1-thread-689] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:46:37.690508607Z [pool-1-thread-714] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:46:39.263387874Z [pool-1-thread-729] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:46:48.693223506Z [pool-1-thread-731] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:46:59.695220952Z [pool-1-thread-750] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:47:10.698110807Z [pool-1-thread-767] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:47:21.700526804Z [pool-1-thread-783] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:47:32.702495544Z [pool-1-thread-797] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:47:37.708130684Z [pool-1-thread-804] INFO ckafka.core.tasks.SendMultipleMessagesTask - Sending multiple Messages to Nodes
+2026-12-18T14:47:43.704905121Z [pool-1-thread-805] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:47:54.707560452Z [pool-1-thread-807] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:48:05.710028495Z [pool-1-thread-814] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:48:16.712361260Z [pool-1-thread-818] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:48:27.714689826Z [pool-1-thread-833] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:48:38.716962931Z [pool-1-thread-839] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:48:49.719371962Z [pool-1-thread-842] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:49:00.721787044Z [pool-1-thread-846] INFO ckafka.data.LoadReport - Load Report Done
+2026-12-18T14:49:11.723706872Z [pool-1-thread-850] INFO ckafka.data.LoadReport - Load Report Done

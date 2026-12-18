@@ -1,0 +1,61 @@
+12:22:53	SLM_1007	connected to the gateway
+12:23:03	SLM_1007	0 baseline	{"kind":"audio","kurtosis_available":false,"laeq":70.60,"lafmax":76.69,"lceq":73.24,"lcpeak":101.29,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:23:13	SLM_1007	0 baseline	{"kind":"audio","kurtosis_available":false,"laeq":69.87,"lafmax":77.00,"lceq":74.91,"lcpeak":99.35,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:23:23	SLM_1007	0 baseline	{"kind":"audio","kurtosis_available":false,"laeq":70.74,"lafmax":75.05,"lceq":73.94,"lcpeak":99.61,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:23:33	SLM_1007	0 baseline	{"kind":"audio","kurtosis_available":false,"laeq":70.12,"lafmax":75.52,"lceq":74.17,"lcpeak":99.95,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:23:43	SLM_1007	0 baseline	{"kind":"audio","kurtosis_available":false,"laeq":71.26,"lafmax":77.49,"lceq":72.90,"lcpeak":100.16,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:23:53	SLM_1007	0 baseline	{"kind":"audio","kurtosis_available":false,"laeq":71.19,"lafmax":75.24,"lceq":72.80,"lcpeak":98.96,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:24:03	SLM_1007	0 baseline	{"kind":"audio","kurtosis_available":false,"laeq":70.17,"lafmax":76.63,"lceq":72.99,"lcpeak":101.93,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:24:13	SLM_1007	0 baseline	{"kind":"audio","kurtosis_available":false,"laeq":69.83,"lafmax":75.33,"lceq":75.34,"lcpeak":98.21,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:24:23	SLM_1007	0 baseline	{"kind":"audio","kurtosis_available":false,"laeq":70.53,"lafmax":77.47,"lceq":72.96,"lcpeak":100.28,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:24:33	SLM_1007	0 baseline	{"kind":"audio","kurtosis_available":false,"laeq":69.61,"lafmax":77.11,"lceq":73.30,"lcpeak":99.47,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:24:43	SLM_1007	0 baseline	{"kind":"audio","kurtosis_available":false,"laeq":69.89,"lafmax":76.03,"lceq":73.41,"lcpeak":99.54,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:24:53	SLM_1007	1 ototoxic	{"kind":"audio","kurtosis_available":false,"laeq":78.59,"lafmax":84.81,"lceq":82.80,"lcpeak":114.95,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:25:03	SLM_1007	1 ototoxic	{"kind":"audio","kurtosis_available":false,"laeq":79.08,"lafmax":83.71,"lceq":82.93,"lcpeak":114.01,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:25:13	SLM_1007	1 ototoxic	{"kind":"audio","kurtosis_available":false,"laeq":78.63,"lafmax":82.56,"lceq":83.40,"lcpeak":113.79,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:25:23	SLM_1007	1 ototoxic	{"kind":"audio","kurtosis_available":false,"laeq":79.27,"lafmax":83.31,"lceq":83.25,"lcpeak":117.20,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:25:33	SLM_1007	1 ototoxic	{"kind":"audio","kurtosis_available":false,"laeq":78.34,"lafmax":83.33,"lceq":81.87,"lcpeak":113.61,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:25:43	SLM_1007	1 ototoxic	{"kind":"audio","kurtosis_available":false,"laeq":77.15,"lafmax":82.57,"lceq":82.37,"lcpeak":113.51,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:25:53	SLM_1007	1 ototoxic	{"kind":"audio","kurtosis_available":false,"laeq":77.79,"lafmax":83.53,"lceq":81.88,"lcpeak":116.68,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:26:03	SLM_1007	1 ototoxic	{"kind":"audio","kurtosis_available":false,"laeq":77.37,"lafmax":82.92,"lceq":82.38,"lcpeak":112.98,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:26:13	SLM_1007	1 ototoxic	{"kind":"audio","kurtosis_available":false,"laeq":76.55,"lafmax":83.98,"lceq":80.42,"lcpeak":113.52,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:26:23	SLM_1007	1 ototoxic	{"kind":"audio","kurtosis_available":false,"laeq":79.25,"lafmax":84.05,"lceq":82.06,"lcpeak":116.97,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:26:33	SLM_1007	1 ototoxic	{"kind":"audio","kurtosis_available":false,"laeq":76.92,"lafmax":84.29,"lceq":81.97,"lcpeak":113.04,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:26:43	SLM_1007	1 ototoxic	{"kind":"audio","kurtosis_available":false,"laeq":78.48,"lafmax":85.52,"lceq":83.24,"lcpeak":113.16,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:26:53	SLM_1007	2 heat+noise	{"kind":"audio","kurtosis_available":false,"laeq":82.05,"lafmax":88.12,"lceq":86.68,"lcpeak":110.31,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:27:03	SLM_1007	2 heat+noise	{"kind":"audio","kurtosis_available":false,"laeq":81.52,"lafmax":89.31,"lceq":85.37,"lcpeak":112.67,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:27:13	SLM_1007	2 heat+noise	{"kind":"audio","kurtosis_available":false,"laeq":81.17,"lafmax":88.83,"lceq":84.53,"lcpeak":112.99,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:27:23	SLM_1007	2 heat+noise	{"kind":"audio","kurtosis_available":false,"laeq":80.65,"lafmax":89.64,"lceq":85.16,"lcpeak":111.31,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:27:33	SLM_1007	message	Alert	1708 bytes
+12:27:33	SLM_1007	ALERT	{"flow":"co_exposure","alert_id":"coexp_1007_482193_20261218152701996","timestamp":"2026-12-18T15:27:01.996Z","zone_id":"1007","predicados_disparados":[{"predicado":"hi_auditivo_coexposicao","explicac
+12:27:33	SLM_1007	2 heat+noise	{"kind":"audio","kurtosis_available":false,"laeq":82.22,"lafmax":87.35,"lceq":84.29,"lcpeak":111.06,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:27:43	SLM_1007	2 heat+noise	{"kind":"audio","kurtosis_available":false,"laeq":81.12,"lafmax":89.05,"lceq":87.21,"lcpeak":110.33,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:27:53	SLM_1007	2 heat+noise	{"kind":"audio","kurtosis_available":false,"laeq":81.50,"lafmax":87.78,"lceq":87.13,"lcpeak":112.12,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:28:03	SLM_1007	2 heat+noise	{"kind":"audio","kurtosis_available":false,"laeq":80.92,"lafmax":88.36,"lceq":87.25,"lcpeak":114.03,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:28:13	SLM_1007	2 heat+noise	{"kind":"audio","kurtosis_available":false,"laeq":80.64,"lafmax":87.56,"lceq":86.18,"lcpeak":113.04,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:28:23	SLM_1007	2 heat+noise	{"kind":"audio","kurtosis_available":false,"laeq":83.08,"lafmax":89.61,"lceq":85.39,"lcpeak":113.50,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:28:33	SLM_1007	2 heat+noise	{"kind":"audio","kurtosis_available":false,"laeq":82.46,"lafmax":87.89,"lceq":86.92,"lcpeak":112.03,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:28:43	SLM_1007	2 heat+noise	{"kind":"audio","kurtosis_available":false,"laeq":80.91,"lafmax":87.44,"lceq":85.47,"lcpeak":114.20,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:28:53	SLM_1007	3 air spike	{"kind":"audio","kurtosis_available":false,"laeq":69.95,"lafmax":76.62,"lceq":75.28,"lcpeak":100.68,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:29:03	SLM_1007	3 air spike	{"kind":"audio","kurtosis_available":false,"laeq":71.11,"lafmax":76.95,"lceq":72.71,"lcpeak":98.71,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:29:07	SLM_1007	message	Alert	1337 bytes
+12:29:07	SLM_1007	ALERT	{"flow":"noise","alert_id":"alert_20261218152843520","timestamp":"2026-12-18T15:28:43.520Z","sensores":[{"sensor_id":"SLM_1007","zone_id":"1007","metricas":[{"metrica":"LAeq","risk_level":"moderate","
+12:29:13	SLM_1007	3 air spike	{"kind":"audio","kurtosis_available":false,"laeq":70.28,"lafmax":76.73,"lceq":72.65,"lcpeak":101.57,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:29:23	SLM_1007	3 air spike	{"kind":"audio","kurtosis_available":false,"laeq":69.55,"lafmax":76.11,"lceq":73.70,"lcpeak":99.18,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:29:33	SLM_1007	3 air spike	{"kind":"audio","kurtosis_available":false,"laeq":70.56,"lafmax":75.73,"lceq":74.35,"lcpeak":101.79,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:29:41	SLM_1007	message	Alert	403 bytes
+12:29:41	SLM_1007	ALERT	{"flow":"air","alert_id":"alert_20261218152902871_4837","timestamp":"2026-12-18T15:29:02.871Z","sensores":[{"sensor_id":"IAQ_1007","zone_id":"1007","metricas":[{"metrica":"PM2.5","risk_level":"moderat
+12:29:43	SLM_1007	3 air spike	{"kind":"audio","kurtosis_available":false,"laeq":69.97,"lafmax":76.46,"lceq":74.47,"lcpeak":100.42,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:29:49	SLM_1007	message	Alert	3703 bytes
+12:29:49	SLM_1007	ALERT	{"flow":"co_exposure","alert_id":"coexp_20261218152903-8472","timestamp":"2026-12-18T15:29:03.596Z","zone_id":"1007","predicados_disparados":[{"predicado":"calor_ruido_sinergia","explicacao":"Nesta zo
+12:29:53	SLM_1007	3 air spike	{"kind":"audio","kurtosis_available":false,"laeq":70.81,"lafmax":75.89,"lceq":74.83,"lcpeak":100.91,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:30:03	SLM_1007	3 air spike	{"kind":"audio","kurtosis_available":false,"laeq":69.10,"lafmax":76.93,"lceq":74.61,"lcpeak":98.43,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:30:13	SLM_1007	3 air spike	{"kind":"audio","kurtosis_available":false,"laeq":70.57,"lafmax":76.55,"lceq":73.93,"lcpeak":101.82,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:30:23	SLM_1007	3 air spike	{"kind":"audio","kurtosis_available":false,"laeq":68.79,"lafmax":77.05,"lceq":72.60,"lcpeak":101.24,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:30:33	SLM_1007	3 air spike	{"kind":"audio","kurtosis_available":false,"laeq":71.04,"lafmax":75.36,"lceq":72.94,"lcpeak":99.21,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:30:43	SLM_1007	3 air spike	{"kind":"audio","kurtosis_available":false,"laeq":71.07,"lafmax":75.28,"lceq":73.04,"lcpeak":99.13,"sensor_id":"SLM_1007","tipo":"medicao_continua","zone_id":"1007"}
+12:31:20	SLM_1007	message	Alert	1748 bytes
+12:31:20	SLM_1007	ALERT	{"flow":"air","alert_id":"alert_20261218T153032066_7f3a91","timestamp":"2026-12-18T15:30:32.066Z","sensores":[{"sensor_id":"IAQ_1007","zone_id":"1007","metricas":[{"metrica":"CO2","risk_level":"high",
+12:32:10	SLM_1007	message	Alert	1090 bytes
+12:32:10	SLM_1007	ALERT	{"flow":"air","alert_id":"alert_4718263905","timestamp":"2026-12-18T15:31:46.898Z","sensores":[{"sensor_id":"IAQ_1007","zone_id":"1007","metricas":[{"metrica":"CO2","risk_level":"high","value":1590.6,
+12:32:53	SLM_1007	done

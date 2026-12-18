@@ -15,11 +15,15 @@ The prompt text and the co-exposure HI code are kept as they are.
 Usage: python3 build_workflow.py  (writes n8n/workflow.json, n8n/credentials.json)
 """
 import json
+import os
 import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 OUT = HERE / "n8n"
+# Averaging window = schedule interval of the three alert flows, in minutes (upstream: 5).
+# The scenario's PHASE_S should be 2 x this, so one cycle sees a window of a single phase.
+WINDOW_MIN = int(os.environ.get("WINDOW_MIN", "5"))
 
 CRED = {
     "postgres": {"id": "factoryPostgres1", "name": "Factory Postgres"},
@@ -39,19 +43,57 @@ for (const item of $input.all()) {
 return out;
 """
 
-# Same output for the three alert flows: the Kafka node publishes value under key.
-# ponytail: single factory zone, '1001' only covers an LLM that drops zone_id
-PUBLISH = """const alert = %s;
-const zone = String(alert.zone_id || alert.sensores?.[0]?.zone_id || '1001');
-const swap = { topic: 'Alert', message: Buffer.from(JSON.stringify({ flow: '%s', ...alert })).toString('base64') };
-return { json: { key: zone, value: JSON.stringify(swap) } };
+# Same output for the three alert flows: the Kafka node publishes value under key (the zone).
+# Every input item is published, not only the first, and an air/noise alert, which lists the
+# sensors of every zone, is split into one message per zone holding only that zone's sensors.
+# A sensor's zone comes from the 5-min query rows (ground truth), then the LLM's zone_id
+# (WORKFLOW_FINDINGS.md #3).
+PUBLISH = """const zoneOf = {};
+for (const s of (%(rows)s)) zoneOf[s.sensor_id] = String(s.zone_id);
+const out = [];
+const send = (zone, alert) => out.push({ json: { key: String(zone), value: JSON.stringify({ topic: 'Alert',
+  message: Buffer.from(JSON.stringify({ flow: '%(flow)s', ...alert })).toString('base64') }) } });
+for (const alert of (%(alerts)s)) {
+  if (!alert) continue;
+  if (!alert.sensores?.length) { send(alert.zone_id || '1001', alert); continue; }
+  const byZone = {};
+  for (const s of alert.sensores) (byZone[zoneOf[s.sensor_id] || s.zone_id || alert.zone_id || '1001'] ||= []).push(s);
+  for (const [zone, sensores] of Object.entries(byZone)) send(zone, { ...alert, sensores });
+}
+return out;
 """
 PUBLISH_FOR = {
-    "Process Air Analysis 4 (Kafka)": PUBLISH % ("JSON.parse($json.message_content)", "air"),
-    "Process Audio Analysis 4 (Kafka)": PUBLISH % ("JSON.parse($json.message_content)", "noise"),
-    "Prepare Kafka Payload (Coexp)": PUBLISH % (
-        "$('If Coexposição Alert Exists').item.json.analysis.alert[0]", "co_exposure"),
+    "Process Air Analysis 4 (Kafka)": PUBLISH % dict(
+        flow="air", rows="$('Postgres AVG Ar 5min').first().json.sensors || []",
+        alerts="$input.all().map(i => JSON.parse(i.json.message_content))"),
+    "Process Audio Analysis 4 (Kafka)": PUBLISH % dict(
+        flow="noise", rows="$('Postgres AVG Som 5min').first().json.sensors || []",
+        alerts="$input.all().map(i => JSON.parse(i.json.message_content))"),
+    "Prepare Kafka Payload (Coexp)": PUBLISH % dict(
+        flow="co_exposure", rows="[]",
+        alerts="$('If Coexposição Alert Exists').all().map(i => i.json.analysis.alert[0])"),
 }
+
+# The upstream parse nodes read only $input.first() and keep only the first JSON object, so with
+# several sensors or zones only the first one goes on (WORKFLOW_FINDINGS.md #3). per_item() runs the
+# upstream code unchanged once per input item, each output paired with its item; a threshold
+# agent's JSON array (one object per sensor) becomes one item per sensor.
+PER_ITEM = ["Process Air Analysis 1", "Process Audio Analysis 1",  # threshold agents
+            "Process Air Analysis", "Process Audio Analysis", "Process Coexposição Analysis"]  # alert agents
+
+
+def per_item(code):
+    first = "$input.first().json.output"
+    assert code.startswith("const aiResponse = " + first), "upstream parse code changed"
+    code = code.replace(first, "item.json.output")
+    for v in ("analysis", "analisys"):
+        code = code.replace("return { json: { %s } };" % v, "return [{ json: { %s }, pairedItem: i }];" % v)
+    code = code.replace("  const start = cleaned.indexOf('{');",
+                        "  if (cleaned.startsWith('[')) "
+                        "return JSON.parse(cleaned).map(a => ({ json: { analisys: a }, pairedItem: i }));\n"
+                        "  const start = cleaned.indexOf('{');")
+    assert "pairedItem: i }];" in code
+    return "return $input.all().flatMap((item, i) => {\n" + code.rstrip() + "\n});\n"
 
 
 # coexposure_alert_log columns read from the deterministic HI node, not from the
@@ -137,6 +179,11 @@ def main():
 
     for n in nodes:
         t = n["type"].rsplit(".", 1)[-1]
+        if t == "scheduleTrigger":
+            assert n["parameters"]["rule"] == {"interval": [{"field": "minutes"}]}, n["name"]  # n8n default: 5
+            n["parameters"]["rule"] = {"interval": [{"field": "minutes", "minutesInterval": WINDOW_MIN}]}
+        if t == "postgres" and "INTERVAL '5 min'" in n["parameters"].get("query", ""):
+            n["parameters"]["query"] = n["parameters"]["query"].replace("INTERVAL '5 min'", f"INTERVAL '{WINDOW_MIN} min'")
         if n["name"] == "Save Coexposição Alert":  # WORKFLOW_FINDINGS.md #2
             fields = n["parameters"]["fieldsUi"]["fieldValues"]
             for f in fields:
@@ -170,6 +217,10 @@ def main():
                 "jsonParameters": False, "useKey": True, "key": "={{ $json.key }}", "options": {"acks": True}})
         if n["name"] in PUBLISH_FOR:
             n["parameters"]["jsCode"] = PUBLISH_FOR[n["name"]]
+        if n["name"] in PER_ITEM:
+            n["parameters"]["jsCode"] = per_item(n["parameters"]["jsCode"])
+            if n["name"].endswith(" 1"):
+                assert "cleaned.startsWith('[')" in n["parameters"]["jsCode"], n["name"]
 
     # Model and embedding nodes were renamed: rename them in the connections too.
     renamed = {}
